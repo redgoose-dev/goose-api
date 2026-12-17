@@ -40,7 +40,7 @@
 | `addData`는 falsy 값을 생략 | 0/false/빈 문자열 저장을 별도로 검증 | `classes/DB.ts` |
 | seed의 FK 설정과 런타임 연결 설정이 다름 | 자동 cascade를 보장한다고 가정하지 않음 | `seed.sql`, `DB.#connect()` |
 | mix가 핸들러를 직접 호출 | 일반 route의 스키마·권한이 자동 적용되지 않음. 현재 private 목록은 log 경로만 포함 | `mix/__helper.ts`, `mix/post-index.ts` |
-| 단일 계정과 세션 검증 | [계정과 인증](auth-and-providers.md) 참고 | `libs/verify.ts`, `classes/Token.ts` |
+| 공동 관리 계정과 세션 검증 | [계정과 인증](auth-and-providers.md) 참고 | `libs/verify.ts`, `classes/Token.ts` |
 | 초기 seed와 저장 preference를 자동 업그레이드하지 않음 | 기존 설치 대응을 별도로 설계 | `util.ts`, `Service.ts` |
 
 이는 범위와 호환성을 판단하기 위한 관찰 목록이다. 문서 작성 과정에서 수정한 버그 목록도, 안전성이 검증된 전체 목록도 아니다. 관련 기능을 변경할 때 필요한 사항을 검증하고, 독립적인 개선은 범위를 분리한다.

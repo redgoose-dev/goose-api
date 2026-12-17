@@ -16,7 +16,7 @@ import * as fileHelper from '@/routes/file/__helper'
  */
 
 const { SERVICE_NAME, PATH_DATA }: ZZ = Bun.env
-const argv = minimist(process.argv.slice(2))
+const argv = minimist(process.argv.slice(2), { string: [ 'id' ] })
 const METHOD = {
   INSTALL: 'install',
   UNINSTALL: 'uninstall',
@@ -229,18 +229,27 @@ switch (argv._[0])
     break
   case METHOD.RESET_PASSWORD:
     message('start', `Reset password for ${SERVICE_NAME}!`)
+    const db = connectDatabase()
+    const targets = argv.id === undefined
+      ? db.query('SELECT srl FROM account LIMIT 2').all()
+      : db.query('SELECT srl FROM account WHERE uid = ? COLLATE NOCASE LIMIT 2').all(argv.id)
+    if (targets.length !== 1)
+    {
+      db.close()
+      exit('초기화할 계정을 --id 아이디로 지정하세요.', true)
+    }
+    const account = targets[0] as { srl: number }
     message('run', '새로운 비밀번호를 입력하세요.')
     const newPassword = await inputField({
       ask: '✏️ Password:',
       error: 'Invalid password.',
     })
-    const db = connectDatabase()
     try
     {
       db.transaction(() => {
-        const result = db.run('UPDATE account SET password = ?', [ Password.hashPassword(newPassword) ])
+        const result = db.run('UPDATE account SET password = ? WHERE srl = ?', [ Password.hashPassword(newPassword), account.srl ])
         if (result.changes !== 1) throw new Error('Expected one account.')
-        db.run('UPDATE token SET expires = 0 WHERE expires > 0')
+        db.run('UPDATE token SET expires = 0 WHERE account_srl = ? AND expires > 0', [ account.srl ])
       }).immediate()
     }
     finally

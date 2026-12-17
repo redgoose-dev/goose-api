@@ -5,16 +5,17 @@ import type { AuthModel } from './__model'
 import { getAccount } from './__helper'
 
 type GetTokenIndexParams = {
+  account: number
   query: AuthModel['getTokenQuery']
 }
 
-export default async function getTokenIndex({ query }: GetTokenIndexParams)
+export default function getTokenIndex({ account, query }: GetTokenIndexParams)
 {
   try
   {
     // expires = NULL 인 데이터만 조회 (공개용 토큰은 NULL)
-    let _where: string[] = [ 'AND expires IS NULL' ]
-    let _values: ZZ = {}
+    const _where = [ 'account_srl = $account', 'AND expires IS NULL' ]
+    const _values: Record<string, string | number> = { '$account': account }
     if (query.token)
     {
       _where.push(`AND substr(access, -32) = $access`)

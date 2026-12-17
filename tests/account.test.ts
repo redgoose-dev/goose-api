@@ -2,13 +2,13 @@ import { afterAll, expect, test } from 'bun:test'
 import { Database } from 'bun:sqlite'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { migrateProvider } from '../resource/migrate-provider'
 import DB, { db } from '../src/classes/DB'
 import { sign } from 'jsonwebtoken'
-import { migrateAccount } from '../resource/migrate-account'
+import { migrate } from '../resource/migrate'
 import Password from '@/classes/Password'
 import { Elysia } from 'elysia'
 import auth from '@/routes/auth/__index'
+import app from '@/routes/app/__index'
 import { onErrorAfter } from '@/libs/service'
 import { checkingToken } from '@/libs/verify'
 const seed = await Bun.file(new URL('../resource/seed.sql', import.meta.url)).text()
@@ -44,19 +44,20 @@ test('legacy migration preserves accounts, token references and repeatability', 
       CREATE TABLE provider (srl INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, user_id TEXT NOT NULL,
         user_name TEXT, user_avatar TEXT, user_email TEXT, user_password TEXT, created_at TEXT NOT NULL, UNIQUE(code, user_id));
       CREATE INDEX idx_provider_user_id ON provider(user_id);
-      CREATE TABLE token (srl INTEGER PRIMARY KEY, provider_srl INTEGER REFERENCES provider(srl) ON DELETE CASCADE);
+      CREATE TABLE token (srl INTEGER PRIMARY KEY, provider_srl INTEGER REFERENCES provider(srl) ON DELETE CASCADE,
+        access TEXT, expires INTEGER, refresh TEXT, description TEXT, created_at TEXT);
       INSERT INTO provider VALUES (7, 'password', 'tester', '', NULL, 'mail', 'hash', 'date');
       INSERT INTO provider VALUES (8, 'google', 'oauth', 'OAuth', NULL, NULL, NULL, 'date');
-      INSERT INTO token VALUES (3, 7);
+      INSERT INTO token VALUES (3, 7, 'access', 10, 'refresh', NULL, 'date');
     `)
-    expect(migrateProvider(legacy)).toBe(true)
-    expect(migrateProvider(legacy)).toBe(false)
-    const row = legacy.query('SELECT * FROM provider WHERE srl = 7').get() as { srl: number, code: string, uid: string, data: string, created_at: string }
-    expect(JSON.parse(row.data)).toEqual({ name: '', avatar: null, email: 'mail', password: 'hash' })
-    expect(row.uid).toBe('tester')
-    expect(legacy.query('SELECT * FROM token').all()).toEqual([{ srl: 3, provider_srl: 7 }])
+    expect(migrate(legacy)).toBe(true)
+    expect(migrate(legacy)).toBe(false)
+    expect(legacy.query('SELECT * FROM account').get()).toEqual({
+      srl: 7, uid: 'tester', name: '', avatar: null, email: 'mail', password: 'hash', created_at: 'date',
+    })
+    expect(legacy.query('SELECT srl, account_srl FROM token').all()).toEqual([ { srl: 3, account_srl: 7 } ])
+    expect(legacy.query('SELECT * FROM passkey').all()).toEqual([])
     expect(legacy.query('PRAGMA foreign_key_check').all()).toEqual([])
-    expect(() => legacy.run(`INSERT INTO provider(code, uid, created_at) VALUES ('password', 'tester', 'date')`)).toThrow()
   }
   finally
   {
@@ -69,9 +70,13 @@ test('failed migration rolls back all schema and data changes', () => {
   try
   {
     legacy.run(`CREATE TABLE provider (srl INTEGER PRIMARY KEY, code TEXT, user_id TEXT, user_name TEXT, user_avatar TEXT, user_email TEXT, user_password TEXT, created_at TEXT);
-      CREATE INDEX prevent_drop ON provider(user_name);
+      CREATE TABLE token (srl INTEGER PRIMARY KEY, provider_srl INTEGER, access TEXT, expires INTEGER,
+        refresh TEXT, description TEXT, created_at TEXT);
+      CREATE TABLE passkey (unexpected TEXT);
       INSERT INTO provider VALUES (1, 'password', 'id', 'name', NULL, NULL, 'hash', 'date');`)
-    expect(() => migrateProvider(legacy)).toThrow()
+    expect(() => migrate(legacy)).toThrow('Unexpected passkey schema.')
+    expect(legacy.query('PRAGMA table_info(account)').all()).toEqual([])
+    expect(legacy.query('SELECT provider_srl FROM token').all()).toEqual([])
     const row = legacy.query('SELECT * FROM provider').get() as Record<string, unknown>
     expect(row.user_password).toBe('hash')
     expect(row.data).toBeUndefined()
@@ -84,7 +89,7 @@ test('failed migration rolls back all schema and data changes', () => {
 })
 
 
-const api = new Elysia().state('service', { dev: false }).onError(onErrorAfter).use(auth)
+const api = new Elysia().state('service', { dev: false }).onError(onErrorAfter).use(auth).use(app)
 const hash = Password.hashPassword('initial')
 
 function request(path: string, method = 'POST', token = '', body?: object)
@@ -114,7 +119,7 @@ async function login()
 
 test('account profile, login and password change', async () => {
   setup()
-  expect(() => db.run("INSERT INTO account (uid, password, created_at) VALUES ('second', 'hash', 'date')")).toThrow()
+  expect(() => db.run("INSERT INTO account (uid, password, created_at) VALUES ('TEST_ID', 'hash', 'date')")).toThrow()
   expect((await request('provider/', 'GET')).status).toBe(404)
   expect(await (await request('ready-login/')).json()).toMatchObject({ data: [ { name: 'password', type: 'password' } ] })
   expect((await request('login/', 'POST', '', { id: 'test_id', password: 'wrong' })).status).toBe(401)
@@ -199,21 +204,24 @@ test('account migration is atomic, repeatable and preserves password tokens only
       CREATE INDEX idx_token_expires ON token(expires);
       INSERT INTO provider VALUES (2, 'google', 'old', '{}', 'date');
       INSERT INTO token VALUES (1, 2, 'old', 'old-refresh', 10, NULL, 'date');`)
-    expect(() => migrateAccount(legacy)).toThrow()
+    expect(() => migrate(legacy)).toThrow()
     legacy.run("INSERT INTO provider VALUES (7, 'password', 'test', ?, 'date')", [ JSON.stringify({ password: hash, name: 'Test' }) ])
     legacy.run(`INSERT INTO provider VALUES (8, 'password', 'other', '{}', 'date');
       INSERT INTO token VALUES (3, 7, 'access', 'refresh', 10, NULL, 'date');
       INSERT INTO token VALUES (4, 7, 'public', 'ignored', NULL, 'site', 'date');`)
-    expect(() => migrateAccount(legacy)).toThrow()
-    legacy.run('DELETE FROM provider WHERE srl = 8')
+    expect(() => migrate(legacy)).toThrow()
+    legacy.run("UPDATE provider SET uid = 'TEST', data = ? WHERE srl = 8", [ JSON.stringify({ password: hash }) ])
+    expect(() => migrate(legacy)).toThrow()
+    legacy.run("UPDATE provider SET uid = 'other' WHERE srl = 8")
     legacy.run("INSERT INTO token VALUES (5, 7, 'x' || printf('%032d', 0), NULL, NULL, NULL, 'date')")
     legacy.run("INSERT INTO token VALUES (6, 7, 'y' || printf('%032d', 0), NULL, NULL, NULL, 'date')")
-    expect(() => migrateAccount(legacy)).toThrow()
+    expect(() => migrate(legacy)).toThrow()
     expect(legacy.query('SELECT provider_srl FROM token WHERE srl = 3').get()).toEqual({ provider_srl: 7 })
     legacy.run('DELETE FROM token WHERE srl >= 5')
-    expect(migrateAccount(legacy)).toBe(true)
-    expect(migrateAccount(legacy)).toBe(false)
-    expect(legacy.query('SELECT * FROM account').get()).toMatchObject({ srl: 7, uid: 'test', name: 'Test', password: hash })
+    expect(migrate(legacy)).toBe(true)
+    expect(migrate(legacy)).toBe(false)
+    expect(legacy.query('SELECT uid FROM account WHERE srl = 8').get()).toEqual({ uid: 'other' })
+    expect(legacy.query('SELECT * FROM account WHERE srl = 7').get()).toMatchObject({ srl: 7, uid: 'test', name: 'Test', password: hash })
     expect(legacy.query('SELECT srl, account_srl, access, refresh FROM token ORDER BY srl').all()).toEqual([
       { srl: 3, account_srl: 7, access: 'access', refresh: 'refresh' },
       { srl: 4, account_srl: 7, access: 'public', refresh: null },
@@ -243,26 +251,35 @@ test('legacy JWT sessions and public token suffixes remain usable', async () => 
 
 test('CLI installs a single account and reset revokes login sessions only', () => {
   const path = join(directory, 'cli')
-  function cli(args: string[], input = '')
+  function cli(args: string[], input = '', status = 0)
   {
     const result = Bun.spawnSync([ process.execPath, '--no-env-file', 'src/util.ts', ...args ], {
       cwd: join(import.meta.dir, '..'),
       env: { ...Bun.env, PATH_DATA: path },
       stdin: Buffer.from(input),
     })
-    expect(result.exitCode).toBe(0)
+    expect(result.exitCode).toBe(status)
   }
   cli([ 'install', '--id', 'local', '--name', 'Local', '--password', 'initial' ])
   const installed = new Database(join(path, 'db.sqlite'), { readwrite: true })
   try
   {
-    expect(migrateAccount(installed)).toBe(false)
+    expect(migrate(installed)).toBe(false)
     installed.run(`INSERT INTO token (account_srl, access, expires, created_at)
       VALUES (1, 'login', 60, 'date'), (1, 'site', NULL, 'date')`)
     cli([ 'reset-password' ], 'changed\n')
     const row = installed.query<{ password: string }, []>('SELECT password FROM account').get()
     expect(Password.verifyPassword('changed', row!.password)).toBe(true)
     expect(installed.query('SELECT expires FROM token ORDER BY srl').all()).toEqual([ { expires: 0 }, { expires: null } ])
+    installed.run("INSERT INTO account (uid, password, created_at) VALUES ('002', ?, 'date')", [ hash ])
+    installed.run("INSERT INTO token (account_srl, access, expires, created_at) VALUES (1, 'one', 60, 'date'), (2, 'two', 60, 'date')")
+    cli([ 'reset-password' ], 'ignored\n', 1)
+    cli([ 'reset-password', '--id', 'missing' ], 'ignored\n', 1)
+    cli([ 'reset-password', '--id', '002' ], 'new-password\n')
+    expect(installed.query('SELECT password FROM account WHERE srl = 1').get()).toEqual(row)
+    const other = installed.query<{ password: string }, []>('SELECT password FROM account WHERE srl = 2').get()
+    expect(Password.verifyPassword('new-password', other!.password)).toBe(true)
+    expect(installed.query('SELECT access FROM token WHERE expires > 0').all()).toEqual([ { access: 'one' } ])
   }
   finally
   {
@@ -306,7 +323,7 @@ test('old user_id database upgrades directly with content intact', () => {
       CREATE TABLE token (srl INTEGER PRIMARY KEY AUTOINCREMENT, provider_srl INTEGER REFERENCES provider(srl),
         access TEXT UNIQUE, refresh TEXT, expires INTEGER, description TEXT, created_at TEXT);`)
     legacy.run("INSERT INTO provider VALUES (9, 'password', 'old', 'Name', NULL, NULL, ?, 'date')", [ hash ])
-    expect(migrateAccount(legacy)).toBe(true)
+    expect(migrate(legacy)).toBe(true)
     expect(legacy.query('SELECT uid, name, password FROM account').get()).toEqual({ uid: 'old', name: 'Name', password: hash })
     expect(legacy.query('SELECT title FROM article').get()).toEqual({ title: 'keep' })
   }
@@ -314,4 +331,95 @@ test('old user_id database upgrades directly with content intact', () => {
   {
     legacy.close()
   }
+})
+
+test('single account index upgrades without losing tokens or passkeys', () => {
+  const legacy = new Database(':memory:')
+  try
+  {
+    legacy.run(seed.replace('CREATE UNIQUE INDEX idx_account_uid_nocase ON account(uid COLLATE NOCASE);',
+      'CREATE UNIQUE INDEX idx_single_account ON account((1));'))
+    legacy.run(`INSERT INTO account (uid, password, created_at) VALUES ('first', 'hash', 'date');
+      INSERT INTO token (account_srl, access, created_at) VALUES (1, 'keep', 'date');
+      INSERT INTO passkey (account_srl, rp_id, user_handle, credential_id, public_key, counter, transports, name, created_at)
+      VALUES (1, 'example.com', 'handle', 'key', X'01', 0, '[]', 'key', 'date')`)
+    const insert = "INSERT INTO account (uid, password, created_at) VALUES ('second', 'hash', 'date')"
+    expect(() => legacy.run(insert)).toThrow()
+    expect(migrate(legacy)).toBe(true)
+    legacy.run(insert)
+    expect(migrate(legacy)).toBe(false)
+    expect(legacy.query('SELECT access FROM token').get()).toEqual({ access: 'keep' })
+    expect(legacy.query('SELECT account_srl FROM passkey').get()).toEqual({ account_srl: 1 })
+  }
+  finally
+  {
+    legacy.close()
+  }
+})
+
+test('equal accounts share content and manage only their own credentials', async () => {
+  setup()
+  const first = await login()
+  const create = { current_password: 'initial', id: 'second', password: 'another', email: 'two@example.com' }
+  expect((await request('accounts/', 'GET')).status).toBe(401)
+  expect((await request('account/', 'PUT', first.access, { ...create, current_password: 'bad' })).status).toBe(401)
+  const response = await request('account/', 'PUT', first.access, create)
+  expect(response.status).toBe(200)
+  const { data: added } = await response.json() as { data: { srl: number } }
+  expect((await request('account/', 'PUT', first.access, { ...create, id: 'SECOND' })).status).toBe(409)
+  const logged = await request('login/', 'POST', '', { id: 'SECOND', password: 'another' })
+  const { data: second } = await logged.json() as { data: { access: string, refresh: string } }
+  const list = await (await request('accounts/', 'GET', second.access)).json()
+  expect(list).toMatchObject({ data: { total: 2, index: [ { uid: 'test_id' }, { uid: 'second' } ] } })
+  expect(JSON.stringify(list)).not.toContain('password')
+  expect(JSON.stringify(list)).not.toContain('two@example.com')
+  expect((await request('account/', 'PATCH', second.access, { id: 'TEST_ID' })).status).toBe(409)
+  expect((await request('account/', 'PATCH', second.access, { name: 'Second' })).status).toBe(200)
+  expect(await (await request('account/', 'GET', first.access)).json()).toMatchObject({ data: { uid: 'test_id' } })
+
+  const write = (path: string, method: string, authorization: string, body: object) => api.handle(new Request(`http://localhost/app/${path}`, {
+    method, headers: { authorization, 'content-type': 'application/json' }, body: JSON.stringify(body),
+  }))
+  expect((await write('', 'PUT', second.access, { code: 'shared', name: 'Shared' })).status).toBe(200)
+  expect((await write('shared/', 'PATCH', first.access, { name: 'Updated' })).status).toBe(200)
+
+  const issue = async (access: string) => {
+    const response = await request('token/', 'PUT', access, { description: 'site' })
+    const result = await response.json() as { data: { srl: number, access: string } }
+    return result.data
+  }
+  const one = await issue(first.access)
+  const two = await issue(second.access)
+  expect((await request('account/', 'PUT', one.access, create)).status).toBe(401)
+  expect(await (await request('token/', 'GET', first.access)).json()).toMatchObject({
+    data: { total: 1, index: [ { access: one.access } ] },
+  })
+  expect((await request(`token/${two.srl}/`, 'PATCH', first.access, { description: 'other' })).status).toBe(204)
+  expect((await request(`token/${two.srl}/`, 'DELETE', first.access)).status).toBe(204)
+  expect(checkingToken(null, { accessToken: two.access, usePublic: true }).account_srl).toBe(added.srl)
+  const remove = (srl: number, current_password = 'initial') => request(`account/${srl}/`, 'DELETE', first.access, { current_password })
+  expect((await remove(added.srl, 'another')).status).toBe(401)
+  db.run(`INSERT INTO passkey (account_srl, rp_id, user_handle, credential_id, public_key, counter, transports, name, created_at)
+    VALUES (?, 'example.com', 'handle', 'key', X'01', 0, '[]', 'key', 'date')`, [ added.srl ])
+  db.run("CREATE TRIGGER prevent_delete BEFORE DELETE ON account BEGIN SELECT RAISE(ABORT, 'stop'); END")
+  try
+  {
+    expect((await remove(added.srl)).status).toBe(500)
+    expect((await request('checkin/', 'POST', second.access)).status).toBe(200)
+    expect(db.getCount({ table: 'passkey' }).data).toBe(1)
+  }
+  finally
+  {
+    db.run('DROP TRIGGER prevent_delete')
+  }
+  expect((await remove(added.srl)).status).toBe(200)
+  expect((await remove(added.srl)).status).toBe(404)
+  expect((await request('checkin/', 'POST', second.access)).status).toBe(401)
+  expect((await request('renew/', 'POST', '', { refresh: second.refresh })).status).toBe(401)
+  expect(() => checkingToken(null, { accessToken: two.access, usePublic: true })).toThrow()
+  expect(db.getCount({ table: 'passkey' }).data).toBe(0)
+  expect(db.getData({ table: 'app', where: "code = 'shared'" }).data.name).toBe('Updated')
+  const owner = checkingToken(null, { accessToken: first.access }).account_srl
+  expect((await remove(owner)).status).toBe(409)
+  expect(checkingToken(null, { accessToken: one.access, usePublic: true }).account_srl).toBe(owner)
 })

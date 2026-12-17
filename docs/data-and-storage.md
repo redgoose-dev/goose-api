@@ -30,7 +30,8 @@
 | `comment` | module=`article`과 module_srl로 댓글 대상을 표현 |
 | `file` | module(`article`/`checklist`/`comment`/`json`)과 module_srl, 경로·MIME |
 | `tag`, `map_tag` | 태그와 module(`article`/`json`/`checklist`) 연결 |
-| `account` | 고유 인덱스로 한 행만 허용. uid, password 해시, name, email, avatar, created_at |
+| `account` | 대소문자 구분 없이 고유한 uid, password 해시, name, email, avatar, created_at |
+| `passkey` | account_srl, RP ID, 사용자 핸들, 고유 credential ID, 공개키, 카운터, 전송 방식, 이름, 등록·사용 시각 |
 | `token` | account_srl, 원본 access, expires, refresh |
 
 `module`/`module_srl`은 여러 종류의 대상을 가리키므로 일반 FK가 모든 관계를 보장하지 않는다. `app.__helper.remove()` → nest → article → comment/tag/file처럼 애플리케이션 헬퍼가 삭제를 전파한다. 직접 행만 지우면 파일·연관 데이터가 남을 수 있다.
@@ -66,7 +67,7 @@ const item = db.getData({
 
 ## 스키마 변경
 
-현재 추적 파일에는 콘텐츠 DB용 범용 migration runner가 없다. seed 수정은 새 설치에만 적용된다. `install`은 기존 데이터를 비울 수 있으므로 마이그레이션 대용으로 실행하면 안 된다.
+기존 설치의 스키마 전환은 [통합 스크립트](../resource/migrate.ts)에 추가한다. seed 수정은 새 설치에만 적용된다. `install`은 기존 데이터를 비울 수 있으므로 마이그레이션 대용으로 실행하면 안 된다.
 
 스키마 변경 작업에서는 다음을 명시한다.
 
@@ -85,16 +86,34 @@ file 상세 조회는 숫자 srl 요청과 code 요청의 캐시 사용이 다�
 
 콘텐츠 DB는 현재 DELETE journal, 로그 DB는 WAL과 batch queue를 사용한다. 로그 조회는 별도 reader 연결이다. 콘텐츠 DB 변경을 로그 DB에 기계적으로 적용하지 않는다. 로그 구조·보관 정책·요청 ID는 [로깅 문서](../src/libs/logging/README.md)를 참고한다.
 
-## 계정 전환
+## DB 마이그레이션
 
-신규 설치는 seed에 account와 token이 포함된다. 기존 설치는 자동 전환하지 않는다. 서버와 쓰기 작업을 중지하고 db.sqlite를 별도 백업한 다음 저장소 루트에서 실행한다. install은 기존 파일을 삭제할 수 있다.
+신규 설치는 seed에 account, token, passkey가 모두 포함되어 아래 명령이 필요 없다. 기존 설치는 자동 전환하지 않는다. 서버와 쓰기 작업을 중지하고 db.sqlite를 별도 백업한 다음 저장소 루트에서 실행한다. install은 기존 파일을 삭제할 수 있다.
 
 ```sh
-bun run resource/migrate-account.ts /absolute/path/to/db.sqlite
+bun run resource/migrate.ts /absolute/path/to/db.sqlite
 ```
 
-- [전환 스크립트](../resource/migrate-account.ts)는 provider의 uid/data 구조와 과거 user_id 기반 구조를 지원한다. 후자는 이전 변환 함수를 같은 트랜잭션에서 먼저 실행한다.
-- password 계정이 정확히 하나이고 비밀번호 해시가 있어야 한다. srl, uid, 해시, name, email, avatar, created_at과 연결된 일반·공개용 토큰 번호 및 access를 유지한다. 공개용·폐기된 토큰의 refresh는 옮기지 않는다.
+[통합 스크립트](../resource/migrate.ts)가 현재 구조를 판별하고 필요한 작업만 하나의 IMMEDIATE 트랜잭션에서 수행한다.
+
+| 현재 DB | 실행 작업 |
+| --- | --- |
+| provider에 user_id 또는 uid/data가 있는 경우 | account로 직접 복사하고 token을 전환한 뒤 passkey 추가 |
+| account와 token만 전환된 경우 | 계정과 토큰을 유지하고 단일 계정 제한 해제 및 passkey 추가 |
+| 단일 계정과 passkey가 있는 경우 | 기존 키와 토큰을 유지하고 계정 인덱스만 전환 |
+| 최신 구조 | 데이터와 테이블 변경 없이 종료 |
+
+기존 `idx_single_account`를 제거하고 로그인 비교 방식에 맞춰 `uid COLLATE NOCASE` 고유 인덱스를 적용한다. 기존 아이디가 대소문자만 다르면 임의로 병합하지 않고 전체 전환을 취소한다.
+
+### 구형 provider 전환 시 주의사항
+
+- password 계정이 하나 이상이고 각 계정에 비밀번호 해시가 있어야 한다. 모든 password 계정을 옮긴다. srl, uid, 해시, name, email, avatar, created_at과 연결된 일반·공개용 토큰 번호 및 access를 유지한다. 공개용·폐기된 토큰의 refresh는 옮기지 않는다.
 - **기존 provider와 token 테이블을 교체한다.** OAuth 계정, 그 토큰, 고아 토큰, 정의되지 않은 JSON 확장 필드는 이전하지 않는다. 필요한 정보는 전환 전에 백업에서 별도 보관한다.
-- 계정 수 불일치, 토큰 끝 32자 중복 또는 FK 오류가 있으면 전체 rollback한다. 전환 완료 DB에 재실행하면 변경하지 않는다.
+- 계정 누락 또는 아이디 중복, 토큰 끝 32자 중복 또는 FK 오류가 있으면 전체 rollback한다. 전환 완료 DB에 재실행하면 변경하지 않는다.
 - 새 서버와 [변경된 클라이언트](../src/routes/auth/README.md)를 함께 적용하고 로그인과 공개용 연동을 확인한다. 이전 버전으로 복귀할 때는 서버를 중지하고 백업 DB와 이전 코드를 함께 복원한다.
+
+## 패스키 테이블
+
+같은 명령에서 passkey와 인덱스를 추가한다. 예상과 다른 passkey 테이블이 있으면 계정 전환까지 모두 취소한다.
+
+사용자 핸들은 최초 등록 때 무작위로 생성하고 같은 계정과 RP의 추가 등록에 재사용한다. 로그인 아이디를 변경해도 기존 패스키는 유지된다. 공개키를 BLOB으로, 전송 방식 목록을 JSON 배열로 저장한다. 개인키와 생체 정보는 서버에 저장하지 않는다.

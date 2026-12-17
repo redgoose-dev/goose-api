@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>패스키 테스트 · GoOSe</title>
+<style nonce="__NONCE__">
+* { box-sizing: border-box }
+:root { --ink: #192c2b; --muted: #5a6e6b; --line: #dce4e0; --green: #006d56; --red: #b1372e }
+body { margin: 0; background: #f4f6f3; color: var(--ink); font: 15px/1.6 system-ui, sans-serif; word-break: keep-all; overflow-wrap: anywhere }
+main { width: min(1100px, 93%); margin: 32px auto 60px }
+header, .row, .actions, .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+header, .row { justify-content: space-between }
+.brand { font-size: 18px; font-weight: 800 }
+.badge { font: 600 11px monospace; letter-spacing: 1px; color: var(--green); border: 1px solid #adcec0; padding: 3px 7px; border-radius: 5px }
+h1 { font-size: clamp(28px, 4vw, 39px); letter-spacing: -.05em; margin: 26px 0 12px }
+h2 { font-size: 18px; margin: 0; letter-spacing: -.03em }
+p { margin: 8px 0; color: var(--muted) }
+small, label { font-size: 13px; color: var(--muted) }
+.status { font-size: 13px; border-radius: 24px; background: #e1e8e5; padding: 5px 12px; font-weight: 600 }
+.good { color: var(--green); background: #daf2e8 }
+.bad { color: var(--red); background: #fff0e8 }
+#env { border-radius: 9px; padding: 12px 16px; font-size: 14px }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: start }
+section, dialog { background: white; padding: 24px; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 3px 8px #19392f04; min-width: 0 }
+section + section { margin-top: 16px }
+label { display: block; margin: 14px 0 5px; font-weight: 600 }
+input, button { font: inherit; border-radius: 8px; padding: 10px 13px; border: 1px solid #c9d5d1; color: inherit; background: white }
+input { width: 100%; display: block }
+button { cursor: pointer; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px }
+button:hover:not(:disabled) { filter: brightness(.94) }
+button:disabled { cursor: not-allowed; opacity: .48 }
+:focus-visible { outline: 3px solid #68cdb4; outline-offset: 2px }
+.primary { background: var(--green); color: white; border-color: var(--green) }
+.danger { color: var(--red) }
+.wide { width: 100%; margin-top: 14px; min-height: 46px }
+.compact { padding: 6px 10px; font-size: 13px }
+.divider { margin: 20px 0; border-top: 1px solid var(--line) }
+#notice { min-height: 44px; padding: 10px 2px; font-size: 14px; color: var(--green) }
+#notice.error { color: var(--red) }
+#keys > div { padding: 14px 0; border-bottom: 1px solid var(--line) }
+#keys small { display: block }
+#log { max-height: 630px; overflow: auto; margin: 15px -8px 0; padding: 0 8px }
+details { border-top: 1px solid var(--line); padding: 12px 0 }
+summary { cursor: pointer; font: 13px/1.7 ui-monospace, monospace }
+summary span { display: inline-block; padding: 1px 6px; border-radius: 5px; margin-right: 6px }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #18312f; color: #e1f5ed; border-radius: 10px; padding: 16px; font: 12px/1.65 ui-monospace, monospace }
+dialog { width: min(400px, 92%); color: inherit }
+dialog::backdrop { background: #10292766 }
+dialog .actions { justify-content: flex-end; margin-top: 20px }
+[hidden] { display: none !important }
+@media (max-width: 760px) {
+  .grid { grid-template-columns: 1fr }
+  main { margin-top: 18px }
+  section { padding: 18px }
+  input { font-size: 16px }
+}
+</style>
+</head>
+<body data-rp="__RP_ID__" data-origins="__ORIGINS__">
+<main>
+  <header>
+    <div class="brand">GoOSe <span class="badge">DEV</span></div>
+    <span class="status" id="session">로그아웃 상태</span>
+  </header>
+  <h1>패스키 테스트</h1>
+  <div id="env"></div>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <div class="grid">
+    <div>
+      <section id="login">
+        <h2>로그인</h2>
+        <p>처음이라면 비밀번호로 로그인한 뒤 패스키를 등록하세요.</p>
+        <button class="wide primary" id="passLogin" disabled>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="7" r="3"/><path d="M2 19v-2a6 5 0 0 1 10-4"/><circle cx="18" cy="11" r="3.5"/><path d="M18 15v7m0-4h3m-3 3h2"/>
+          </svg>패스키로 로그인
+        </button>
+        <div class="divider"></div>
+        <form id="loginForm">
+          <label for="uid">아이디</label>
+          <input id="uid" autocomplete="username" required>
+          <label for="password">비밀번호</label>
+          <input id="password" type="password" autocomplete="current-password" required>
+          <button class="wide">비밀번호로 로그인</button>
+        </form>
+      </section>
+      <section id="account" hidden>
+        <div class="row"><h2 id="identity">내 계정</h2><button id="logout" class="compact">로그아웃</button></div>
+        <p>패스키를 등록한 다음 로그아웃하고 패스키로 다시 로그인해 보세요.</p>
+        <div class="actions"><button id="check">세션 확인</button><button id="renew">토큰 갱신</button></div>
+      </section>
+      <section id="manage" hidden>
+        <div class="row"><h2>내 패스키</h2><button class="compact" id="reload">새로고침</button></div>
+        <div id="keys"></div>
+        <form id="register">
+          <label for="label">새 패스키 이름</label>
+          <input id="label" placeholder="예: 업무용 MacBook" maxlength="100" pattern=".*\S.*" required>
+          <label for="confirm">현재 비밀번호</label>
+          <input type="password" id="confirm" autocomplete="off" required>
+          <button class="wide primary">패스키 등록</button>
+        </form>
+      </section>
+      <p><small>실제 서버 데이터에 반영됩니다. 새로고침하면 이 페이지의 로그인 정보와 기록이 사라집니다.</small></p>
+    </div>
+    <section>
+      <div class="row"><h2>API 요청 기록</h2><button id="clear" class="compact">기록 지우기</button></div>
+      <small>최신 요청부터 표시합니다. 항목을 누르면 요청과 응답을 볼 수 있습니다.</small>
+      <div id="log"></div>
+    </section>
+  </div>
+</main>
+<dialog id="dialog">
+  <form id="edit">
+    <h2 id="actionTitle"></h2>
+    <p id="target"></p>
+    <label for="value" id="valueLabel"></label>
+    <input id="value" autocomplete="off" required>
+    <div class="actions"><button type="button" id="cancel">취소</button><button id="apply"></button></div>
+  </form>
+</dialog>
+<script nonce="__NONCE__">
+'use strict'
+const $ = id => document.getElementById(id)
+const rp = document.body.dataset.rp
+const origins = JSON.parse(decodeURIComponent(document.body.dataset.origins))
+const allowed = origins.includes(location.origin)
+const supported = window.isSecureContext && !!window.PublicKeyCredential && !!navigator.credentials
+const enabled = allowed && supported
+let session = null
+let busy = false
+let canLogin = false
+let edited = null
+
+$('env').className = enabled ? 'good' : 'bad'
+$('env').textContent = [
+  location.origin,
+  rp ? 'RP ID  ' + rp : '패스키 비활성화 · AUTH_PASSKEY 환경변수 세 개와 DB 마이그레이션을 확인하세요.',
+  rp && !allowed ? '현재 주소와 포트를 AUTH_PASSKEY_ORIGIN에 추가하고 서버를 재시작하세요.' : '',
+  !supported ? 'HTTPS 또는 localhost에서 WebAuthn을 지원하는 브라우저를 사용하세요.' : '',
+  enabled ? 'WebAuthn 사용 가능' : '',
+].filter(Boolean).join('  ·  ')
+
+function notify(message, error = false)
+{
+  $('notice').className = error ? 'error' : ''
+  $('notice').textContent = message
+}
+
+function render()
+{
+  $('login').hidden = !!session
+  $('account').hidden = !session
+  $('manage').hidden = !session || !rp
+  $('session').textContent = session ? '로그인 상태' : '로그아웃 상태'
+  $('session').className = session ? 'status good' : 'status'
+  for (const button of document.querySelectorAll('button'))
+  {
+    button.disabled = busy
+  }
+  $('passLogin').disabled = busy || !enabled || !canLogin
+  $('register').hidden = !enabled
+}
+
+function reset()
+{
+  session = null
+  $('keys').replaceChildren()
+  $('identity').textContent = '내 계정'
+  $('register').reset()
+  $('loginForm').reset()
+  $('dialog').close()
+  render()
+}
+
+function record(method, path, status, body, result, elapsed)
+{
+  const entry = document.createElement('details')
+  const title = document.createElement('summary')
+  const badge = document.createElement('span')
+  badge.textContent = status || 'ERR'
+  badge.className = status >= 200 && status < 300 ? 'good' : 'bad'
+  title.append(badge, method + ' ' + path + ' · ' + elapsed + ' ms')
+  const text = document.createElement('pre')
+  function redact(key, value)
+  {
+    if (/password|access|refresh|challenge|credential$|signature|userHandle|attestationObject|clientDataJSON|authenticatorData|excludeCredentials|email|avatar/i.test(key)) return '[숨김]'
+    if (key === 'id' && this.displayName !== undefined) return '[숨김]'
+    return value
+  }
+  text.textContent = JSON.stringify({ request: body ?? null, response: result }, redact, 2)
+  entry.append(title, text)
+  const log = $('log')
+  log.firstElementChild?.removeAttribute('open')
+  entry.open = true
+  log.prepend(entry)
+  if (log.children.length > 40) log.lastElementChild.remove()
+  log.scrollTop = 0
+}
+
+async function api(action, body, method = 'POST', auth = false)
+{
+  const path = '/auth/' + action + '/'
+  const headers = {}
+  if (auth) headers.Authorization = session.access
+  if (body) headers['Content-Type'] = 'application/json'
+  const start = performance.now()
+  let response
+  let result
+  try
+  {
+    response = await fetch(path, { method, headers, body: JSON.stringify(body), cache: 'no-store', redirect: 'error' })
+    const text = await response.text()
+    result = response.headers.get('content-type')?.includes('application/json') ? JSON.parse(text) : text
+  }
+  finally
+  {
+    record(method, path, response?.status, body, result ?? '응답을 읽을 수 없습니다.', Math.round(performance.now() - start))
+  }
+  if (!response.ok)
+  {
+    if (response.status === 401 && ['renew', 'checkin', 'logout'].includes(action)) reset()
+    const errors = {
+      401: '인증 실패 · 비밀번호, 세션 또는 패스키를 확인하세요.',
+      404: '패스키 설정 또는 등록된 키를 확인하세요.',
+      409: '이미 등록된 패스키이거나 세션이 변경되었습니다.',
+      422: '입력값 또는 인증기 응답 형식을 확인하세요.',
+      429: '요청이 많습니다. 잠시 후 다시 시도하세요.',
+    }
+    throw new Error(errors[response.status] || '요청 실패 · HTTP ' + response.status)
+  }
+  return result?.data
+}
+
+async function run(task)
+{
+  if (busy) return
+  busy = true
+  render()
+  notify('요청 중…')
+  try
+  {
+    await task()
+  }
+  catch (error)
+  {
+    const errors = {
+      NotAllowedError: '인증이 취소되었거나 제한 시간을 초과했습니다.',
+      InvalidStateError: '이 인증기에 이미 등록된 패스키가 있습니다.',
+      SecurityError: '현재 주소와 RP ID 설정을 확인하세요.',
+    }
+    notify(errors[error.name] || error.message, true)
+  }
+  finally
+  {
+    busy = false
+    render()
+  }
+}
+
+async function ready()
+{
+  const methods = await api('ready-login')
+  canLogin = methods.some(item => item.name === 'passkey')
+  notify(enabled && !canLogin ? '이 도메인에 등록된 패스키가 없습니다.' : '')
+}
+
+async function check()
+{
+  const { account } = await api('checkin', undefined, 'POST', true)
+  $('identity').textContent = account.uid + ' · #' + account.srl
+}
+
+function edit(key, remove)
+{
+  edited = { key, remove }
+  $('actionTitle').textContent = remove ? '패스키 삭제' : '이름 변경'
+  $('target').textContent = key.name + (remove ? ' · 삭제하면 이 키로 로그인할 수 없습니다.' : '')
+  $('valueLabel').textContent = remove ? '현재 비밀번호' : '새 이름'
+  const input = $('value')
+  input.type = remove ? 'password' : 'text'
+  input.value = remove ? '' : key.name
+  input.removeAttribute('maxlength')
+  if (!remove) input.maxLength = 100
+  $('apply').textContent = remove ? '삭제' : '저장'
+  $('apply').className = remove ? 'danger' : 'primary'
+  $('dialog').showModal()
+  input.focus()
+}
+
+async function list()
+{
+  const { index } = await api('passkey', undefined, 'GET', true)
+  $('keys').replaceChildren()
+  if (!index.length) $('keys').textContent = '등록된 패스키가 없습니다.'
+  for (const key of index)
+  {
+    const row = document.createElement('div')
+    row.className = 'row'
+    const info = document.createElement('div')
+    const last = document.createElement('small')
+    last.textContent = key.last_used_at ? '최근 사용 ' + new Date(key.last_used_at).toLocaleString() : '사용 기록 없음'
+    info.append(key.name, last)
+    const actions = document.createElement('div')
+    actions.className = 'actions'
+    for (const remove of [ false, true ])
+    {
+      const button = document.createElement('button')
+      button.className = remove ? 'compact danger' : 'compact'
+      button.textContent = remove ? '삭제' : '이름 변경'
+      button.onclick = () => edit(key, remove)
+      actions.append(button)
+    }
+    row.append(info, actions)
+    $('keys').append(row)
+  }
+}
+
+async function signedIn(tokens)
+{
+  session = tokens
+  render()
+  await check()
+  if (rp) await list()
+  notify('로그인했습니다.')
+}
+
+// 최신 브라우저의 WebAuthn JSON API를 사용하고 구버전에서는 직접 변환한다.
+function decode(value)
+{
+  const base64 = value.replaceAll('-', '+').replaceAll('_', '/')
+  return Uint8Array.from(atob(base64), char => char.charCodeAt(0))
+}
+
+function encode(buffer)
+{
+  return btoa(String.fromCharCode(...new Uint8Array(buffer))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
+}
+
+async function authenticate(options, register)
+{
+  const parse = register ? PublicKeyCredential.parseCreationOptionsFromJSON : PublicKeyCredential.parseRequestOptionsFromJSON
+  const publicKey = parse ? parse.call(PublicKeyCredential, options) : { ...options, challenge: decode(options.challenge) }
+  if (!parse && register)
+  {
+    publicKey.user = { ...options.user, id: decode(options.user.id) }
+    publicKey.excludeCredentials = options.excludeCredentials.map(key => ({ ...key, id: decode(key.id) }))
+  }
+  notify('기기에서 패스키 인증을 완료하세요.')
+  const key = register ? await navigator.credentials.create({ publicKey }) : await navigator.credentials.get({ publicKey })
+  if (!key) throw new Error('인증이 취소되었습니다.')
+  // 로그인은 브라우저의 toJSON 구현에 관계없이 원본 바이트로 요청을 구성한다.
+  if (register && key.toJSON) return key.toJSON()
+  const response = key.response
+  if (!register && !response.userHandle?.byteLength)
+  {
+    throw new Error('인증기가 userHandle을 반환하지 않았습니다. 등록한 계정의 패스키를 선택하세요.')
+  }
+  const fields = register ? {
+    attestationObject: encode(response.attestationObject),
+    transports: response.getTransports?.(),
+  } : {
+    authenticatorData: encode(response.authenticatorData),
+    signature: encode(response.signature),
+    userHandle: encode(response.userHandle),
+  }
+  return {
+    id: key.id, rawId: encode(key.rawId), type: key.type,
+    clientExtensionResults: key.getClientExtensionResults?.() ?? {},
+    response: { ...fields, clientDataJSON: encode(response.clientDataJSON) },
+  }
+}
+
+$('loginForm').onsubmit = event => {
+  event.preventDefault()
+  run(async () => {
+    const password = $('password').value
+    $('password').value = ''
+    await signedIn(await api('login', { id: $('uid').value, password }))
+  })
+}
+$('passLogin').onclick = () => run(async () => {
+  const options = await api('passkey/login/options')
+  const credential = await authenticate(options, false)
+  await signedIn(await api('passkey/login/verify', { challenge: options.challenge, credential }))
+})
+$('register').onsubmit = event => {
+  event.preventDefault()
+  run(async () => {
+    const password = $('confirm').value
+    $('confirm').value = ''
+    const name = $('label').value.trim()
+    const options = await api('passkey/register/options', { password }, 'POST', true)
+    const credential = await authenticate(options, true)
+    await api('passkey/register/verify', { name, challenge: options.challenge, credential }, 'POST', true)
+    $('register').reset()
+    await list()
+    notify('등록했습니다. 로그아웃 후 패스키로 로그인해 보세요.')
+  })
+}
+$('dialog').onclose = () => { $('value').value = '' }
+$('cancel').onclick = () => $('dialog').close()
+$('edit').onsubmit = event => {
+  event.preventDefault()
+  const { key, remove } = edited
+  const value = $('value').value
+  $('dialog').close()
+  run(async () => {
+    await api('passkey/' + key.srl, remove ? { password: value } : { name: value.trim() }, remove ? 'DELETE' : 'PATCH', true)
+    await list()
+    notify(remove ? '패스키를 삭제했습니다.' : '이름을 변경했습니다.')
+  })
+}
+$('check').onclick = () => run(async () => {
+  await check()
+  notify('유효한 세션입니다.')
+})
+$('renew').onclick = () => run(async () => {
+  session = await api('renew', { refresh: session.refresh })
+  notify('토큰을 갱신했습니다.')
+})
+$('reload').onclick = () => run(async () => {
+  await list()
+  notify('목록을 갱신했습니다.')
+})
+$('logout').onclick = () => run(async () => {
+  await api('logout', undefined, 'POST', true)
+  reset()
+  await ready()
+})
+$('clear').onclick = () => $('log').replaceChildren()
+run(ready)
+</script>
+</body>
+</html>

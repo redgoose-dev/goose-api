@@ -1,4 +1,4 @@
-import DB, { db } from '@/classes/DB'
+import { db } from '@/classes/DB'
 import Password from '@/classes/Password'
 import ServiceError from '@/classes/ServiceError'
 import type { AuthModel } from './__model'
@@ -19,7 +19,8 @@ export default function patchAccount(srl: number, body: AuthModel['patchAccountB
   const transaction = db.transaction('begin')
   try
   {
-    db.editData({ table: DB.TABLE.ACCOUNT, where: 'srl = $srl', set, values })
+    const result = db.run(`UPDATE OR IGNORE account SET ${set.join(', ')} WHERE srl = $srl`, values)
+    if (!result.changes) throw new ServiceError('Account ID already exists.', { status: 409 })
     if (body.password !== undefined)
     {
       db.run('UPDATE token SET expires = 0 WHERE account_srl = ? AND expires > 0', [ srl ])

@@ -17,9 +17,35 @@ Bun과 Elysia로 서버를 실행하며, SQLite에 데이터를 저장합니다.
 
 의존성과 실행 스크립트는 [package.json](package.json)에서 확인할 수 있습니다.
 
+## 공동 관리 계정
+
+설치 시 첫 계정을 만들고 [계정 관리 API](src/routes/auth/README.md#공동-관리-계정)로 계정을 추가합니다. 모든 계정이 같은 콘텐츠와 설정을 관리하며 다른 계정도 추가하거나 삭제할 수 있습니다. 신뢰하는 사람에게만 계정을 발급하세요. 기존 설치는 [통합 마이그레이션](docs/data-and-storage.md#db-마이그레이션)을 실행해 단일 계정 제한을 해제하세요.
+
+## 패스키 로그인
+
+비밀번호 로그인은 기본으로 제공됩니다. 패스키를 추가하려면 기존 설치에서 [DB 마이그레이션](docs/data-and-storage.md#db-마이그레이션)을 먼저 진행하고 [도메인 설정](docs/auth-and-providers.md#패스키-설정)을 적용하세요. 클라이언트는 [등록과 로그인 예시](src/routes/auth/README.md#패스키)를 참고하세요.
+
+### 개발용 패스키 테스트 페이지
+
+별도 프런트엔드 없이 [http://localhost:3000/auth/passkey-test/](http://localhost:3000/auth/passkey-test/)에서 등록과 로그인을 테스트할 수 있습니다. 기존 서버를 사용한다면 [DB 마이그레이션](docs/data-and-storage.md#db-마이그레이션)을 먼저 확인하세요.
+
+1. `.env.local`에 아래 설정을 적용합니다. 이미 허용한 주소가 있으면 같은 RP ID에 속하는 테스트 주소를 쉼표로 추가하세요.
+2. `bun run dev:preview`로 개발 서버를 시작하거나 재시작합니다.
+3. 테스트 페이지에서 비밀번호로 로그인하고 패스키 이름과 현재 비밀번호를 입력해 등록합니다.
+4. 로그아웃한 다음 **패스키로 로그인**을 눌러 기기에서 인증합니다. 계정 아이디와 최근 사용 시각을 확인하세요.
+
+```dotenv
+DEBUG="true"
+AUTH_PASSKEY_RP_NAME="GoOSe"
+AUTH_PASSKEY_RP_ID="localhost"
+AUTH_PASSKEY_ORIGIN="http://localhost:3000"
+```
+
+포트를 변경했다면 접속 주소와 Origin의 포트를 맞추세요. 이 페이지는 실제 API를 사용하므로 등록·수정·삭제가 연결된 DB에 반영됩니다. [테스트 페이지 사용 시 주의사항](src/routes/auth/README.md#개발용-테스트-페이지)을 참고하세요.
+
 ## 시작하기
 
-기존 provider 기반 설치는 업데이트 전에 [계정 DB 전환 절차](docs/data-and-storage.md#계정-전환)와 [인증 API 변경 사항](src/routes/auth/README.md#클라이언트-전환)을 확인하세요.
+기존 설치는 업데이트 전에 [DB 마이그레이션 절차](docs/data-and-storage.md#db-마이그레이션)와 [인증 API 변경 사항](src/routes/auth/README.md#클라이언트-전환)을 확인하세요.
 
 Bun이 설치된 환경에서 다음 명령으로 프로젝트를 준비합니다.
 
@@ -77,6 +103,26 @@ bun run prod:preview
 
 전체 환경변수는 [.env](.env), 로그 설정은 [로깅 문서](src/libs/logging/README.md)를 참고하세요.
 
+### 패스키 환경변수
+
+`.env`에서 아래 세 값은 기본적으로 비어 있습니다. 하나라도 비어 있으면 비밀번호 로그인만 사용할 수 있습니다. 패스키를 사용하려면 `.env.local`이나 배포 환경에 세 값을 모두 설정하고 서버를 다시 시작하세요.
+
+| 환경변수 | 설정 방법 |
+| --- | --- |
+| `AUTH_PASSKEY_RP_NAME` | 패스키 등록 화면에 표시할 서비스 이름입니다. |
+| `AUTH_PASSKEY_RP_ID` | 로그인 화면의 도메인 또는 여러 클라이언트가 공유하는 상위 도메인입니다. 프로토콜과 포트는 제외합니다. 변경하면 이전 도메인에서 등록한 패스키로 로그인할 수 없습니다. |
+| `AUTH_PASSKEY_ORIGIN` | 로그인 화면을 여는 브라우저의 출처입니다. HTTPS 주소에 필요한 경우 포트를 포함하고, 경로와 끝 슬래시는 제외합니다. 여러 주소는 쉼표로 구분합니다. |
+
+예를 들어 API의 `PATH_URL`이 `https://api.example.com`이고 관리 화면을 두 도메인에서 제공한다면 다음과 같이 설정합니다.
+
+```dotenv
+AUTH_PASSKEY_RP_NAME="GoOSe"
+AUTH_PASSKEY_RP_ID="example.com"
+AUTH_PASSKEY_ORIGIN="https://admin.example.com,https://cms.example.com"
+```
+
+로컬 개발에서는 `localhost`에 한해 HTTP를 허용합니다. 관리 화면이 `http://localhost:5173`에서 실행된다면 RP ID는 `localhost`, Origin은 `http://localhost:5173`으로 설정하세요.
+
 ## CLI 사용법
 
 프로젝트 루트에서 `bun run dev:util [METHOD] [OPTIONS]` 형식으로 실행합니다.
@@ -109,10 +155,10 @@ bun run dev:util uninstall -y
 
 ### 비밀번호 재설정
 
-계정 비밀번호를 재설정하고 모든 일반 로그인 세션을 종료합니다. 공개용 토큰은 유지됩니다.
+계정이 여러 개면 `--id`로 대상을 지정합니다. 계정이 하나면 생략할 수 있습니다. 해당 계정의 일반 로그인 세션만 종료하며 패스키와 공개용 토큰은 유지합니다.
 
 ```shell
-bun run dev:util reset-password
+bun run dev:util reset-password --id goose
 ```
 
 ### 캐시 정리
@@ -147,7 +193,7 @@ docker run --rm --name goose-api -p 3000:80 \
 실행 중인 컨테이너의 비밀번호는 다음 명령으로 변경합니다.
 
 ```shell
-docker exec -it goose-api bun run prod:util reset-password
+docker exec -it goose-api bun run prod:util reset-password --id goose
 ```
 
 환경변수는 `docker run`의 `-e` 또는 `--env-file`로 전달할 수 있습니다.

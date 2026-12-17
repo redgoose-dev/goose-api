@@ -23,6 +23,7 @@ class DB {
     JSON: 'json',
     NEST: 'nest',
     ACCOUNT: 'account',
+    PASSKEY: 'passkey',
     TAG: 'tag',
     MAP_TAG: 'map_tag',
     TOKEN: 'token',

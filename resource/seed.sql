@@ -130,7 +130,7 @@ CREATE TABLE account (
   avatar TEXT,
   created_at TEXT NOT NULL
 );
-CREATE UNIQUE INDEX idx_single_account ON account((1));
+CREATE UNIQUE INDEX idx_account_uid_nocase ON account(uid COLLATE NOCASE);
 
 -- table `token`
 CREATE TABLE `token` (
@@ -147,3 +147,20 @@ CREATE INDEX idx_token_expires ON token(expires);
 CREATE UNIQUE INDEX idx_token_access_suffix ON token(substr(access, -32));
 CREATE INDEX idx_token_refresh ON token(refresh);
 -- end auth
+
+-- table passkey
+CREATE TABLE passkey (
+  srl INTEGER PRIMARY KEY AUTOINCREMENT,
+  account_srl INTEGER NOT NULL REFERENCES account(srl) ON DELETE CASCADE,
+  rp_id TEXT NOT NULL,
+  user_handle TEXT NOT NULL,
+  credential_id TEXT NOT NULL UNIQUE,
+  public_key BLOB NOT NULL,
+  counter INTEGER NOT NULL CHECK (counter >= 0),
+  transports TEXT NOT NULL CHECK (json_valid(transports) AND json_type(transports) = 'array'),
+  name TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  last_used_at TEXT
+);
+CREATE INDEX idx_passkey_rp_account ON passkey(rp_id, account_srl);
+-- end passkey

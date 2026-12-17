@@ -53,14 +53,14 @@ export default class Token {
     throw new ServiceError('Invalid token.', { status: 401 })
   }
 
-  static issue(account: Identity)
+  static issue(account: Identity, method: 'password' | 'passkey' = 'password')
   {
     const access = createJwt('access', account)
     const refresh = createJwt('refresh', account)
     const expires = Token.verifyJwt('access', access, account.srl) - Math.floor(Date.now() / 1000)
     Token.verifyJwt('refresh', refresh, account.srl)
     db.run(`INSERT INTO token (account_srl, access, expires, refresh, description, created_at)
-      VALUES (?, ?, ?, ?, 'password login', ${DB.DATE_TIME})`, [ account.srl, access, expires, refresh ])
+      VALUES (?, ?, ?, ?, ?, ${DB.DATE_TIME})`, [ account.srl, access, expires, refresh, `${method} login` ])
     return { access: access.slice(-32), expires, refresh }
   }
 

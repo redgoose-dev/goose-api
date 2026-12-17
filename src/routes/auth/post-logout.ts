@@ -6,7 +6,7 @@ type PostLogoutParams = {
   token: CheckinToken
 }
 
-export default async function postLogout({ token }: PostLogoutParams)
+export default function postLogout({ token }: PostLogoutParams)
 {
   try
   {
