@@ -1,6 +1,6 @@
 {
   "name": "goose-api",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "GoOSe API service",
   "author": "GoOSe <scripter@me.com>",
   "module": "src/main.ts",

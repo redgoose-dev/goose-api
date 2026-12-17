@@ -1,5 +1,7 @@
 # Nest
 
+경로의 `srl`은 숫자만 허용합니다. 단건 조회는 영문자, 숫자, 밑줄, 하이픈으로 구성된 코드도 받습니다. 경로 형식이 맞지 않으면 인증 전에 404를 반환합니다.
+
 앱과 아티클 데이터 사이에서 그루핑해주는 데이터를 관리합니다.
 
 
@@ -90,7 +92,7 @@ GET /nest/
 ### Request
 
 ```
-GET /nest/{srl:int}/
+GET /nest/{srl:int|str}/
 
 @headers {str} Authorization / [required] 액세스 토큰
 @param {int|str} srl / [required] 둥지 srl 번호나 코드

@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia'
 import { checkingToken } from '@/libs/verify'
-import { BaseModel } from '@/libs/models'
+import { srlRoute } from '@/libs/models'
 import { JsonModel } from './__model'
 
 const route = new Elysia({
@@ -26,7 +26,7 @@ route.get('/', {
 // 🌻 Detail
 import { default as getItem } from './get-item'
 route.get('/:srl/', {
-  params: BaseModel.paramsSrl,
+  ...srlRoute,
   query: JsonModel.getItemQuery,
 }, async (ctx) => {
   checkingToken(ctx, { usePublic: true })
@@ -56,7 +56,7 @@ route.put('/', {
 // 🌳 Patch
 import { default as patchItem } from './patch-item'
 route.patch('/:srl/', {
-  params: BaseModel.paramsSrl,
+  ...srlRoute,
   body: JsonModel.patchItemBody,
 }, async (ctx) => {
   checkingToken(ctx)
@@ -70,7 +70,7 @@ route.patch('/:srl/', {
 // 🍄 Delete
 import { default as deleteItem } from './delete-item'
 route.delete('/:srl/', {
-  params: BaseModel.paramsSrl,
+  ...srlRoute,
 }, async (ctx) => {
   checkingToken(ctx)
   await deleteItem(ctx.params.srl)

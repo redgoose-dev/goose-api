@@ -1,6 +1,6 @@
 import { t } from 'elysia'
 import type { UnwrapSchema } from 'elysia'
-import { PATTERN_MOD } from '@/libs/validation'
+import { PATTERN_CODE, PATTERN_MOD } from '@/libs/validation'
 
 export const AppModel = {
 
@@ -20,13 +20,13 @@ export const AppModel = {
   }),
 
   putItemBody: t.Object({
-    code: t.String(),
+    code: t.String({ pattern: PATTERN_CODE }),
     name: t.String(),
     description: t.Optional(t.String()),
   }),
 
   patchItemBody: t.Object({
-    code: t.Optional(t.String()),
+    code: t.Optional(t.String({ pattern: PATTERN_CODE })),
     name: t.Optional(t.String()),
     description: t.Optional(t.String()),
   }),

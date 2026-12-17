@@ -1,5 +1,7 @@
 import { t } from 'elysia'
 import type { UnwrapSchema } from 'elysia'
+import ServiceError from '@/classes/ServiceError'
+import { PATTERN_CODE } from './validation'
 
 /**
  * # `_a` 파라메터 사용하기
@@ -19,7 +21,7 @@ export const BaseModel = {
     code: t.String(),
   }),
   paramsSrlCode: t.Object({
-    srl: t.Union([ t.Number(), t.String() ]),
+    srl: t.String(),
   }),
 
   paramsTableSelect: t.Object({
@@ -47,4 +49,26 @@ export const BaseModel = {
 
 export type BaseModel = {
   [k in keyof typeof BaseModel]: UnwrapSchema<typeof BaseModel[k]>
+}
+
+// 본문 검증과 숫자 변환 전에 경로의 원래 표기를 검사한다.
+export function checkPathId(value: string, pattern: RegExp)
+{
+  if (!pattern.test(value)) throw new ServiceError('Not Found', { status: 404 })
+}
+
+const codePattern = new RegExp(PATTERN_CODE)
+
+export const srlRoute = {
+  params: BaseModel.paramsSrl,
+  transform: ({ params }: { params: { srl: string } }) => {
+    checkPathId(params.srl, /^[0-9]+$/)
+  },
+}
+
+export const srlCodeRoute = {
+  params: BaseModel.paramsSrlCode,
+  transform: ({ params }: { params: { srl: string } }) => {
+    checkPathId(params.srl, codePattern)
+  },
 }

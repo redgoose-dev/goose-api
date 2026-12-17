@@ -1,4 +1,5 @@
 import { Elysia } from 'elysia'
+import { checkPathId } from '@/libs/models'
 import { checkingToken } from '@/libs/verify'
 import { getLogDatabase } from './__helper'
 import { LogModel } from './__model'
@@ -29,6 +30,9 @@ route.get('/', {
 // 🌻 Detail
 route.get('/:id/', {
   params: LogModel.getItemParams,
+  transform: ({ params }) => {
+    checkPathId(params.id, /^0*[1-9][0-9]*$/)
+  },
 }, async (ctx) => {
   checkingToken(ctx)
   const data = await getItem({

@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia'
 import { checkingToken } from '@/libs/verify'
-import { BaseModel } from '@/libs/models'
+import { srlRoute } from '@/libs/models'
 import { ArticleModel } from './__model'
 
 const route = new Elysia({
@@ -27,7 +27,7 @@ route.get('/', {
 // 🌻 Detail
 import { default as getItem } from './get-item'
 route.get('/:srl/', {
-  params: BaseModel.paramsSrl,
+  ...srlRoute,
   query: ArticleModel.getItemQuery,
 }, async (ctx) => {
   const token = checkingToken(ctx, { usePublic: true })
@@ -56,7 +56,7 @@ route.put('/', async (ctx) => {
 // 🌳 Patch
 import { default as patchItem } from './patch-item'
 route.patch('/:srl/', {
-  params: BaseModel.paramsSrl,
+  ...srlRoute,
   body: ArticleModel.patchItemBody,
 }, async (ctx) => {
   checkingToken(ctx)
@@ -70,7 +70,7 @@ route.patch('/:srl/', {
 // 🍄 Delete
 import { default as deleteItem } from './delete-item'
 route.delete('/:srl/', {
-  params: BaseModel.paramsSrl,
+  ...srlRoute,
 }, async (ctx) => {
   checkingToken(ctx)
   await deleteItem(ctx.params.srl)
@@ -80,7 +80,7 @@ route.delete('/:srl/', {
 // 🌳 Change Nest
 import { default as patchChangeNest } from './patch-change-nest'
 route.patch('/:srl/change-nest/', {
-  params: BaseModel.paramsSrl,
+  ...srlRoute,
   body: ArticleModel.patchChangeNestBody,
 }, async (ctx) => {
   checkingToken(ctx)
@@ -94,7 +94,7 @@ route.patch('/:srl/change-nest/', {
 // 🌳 Update up count
 import { default as patchUp } from './patch-up'
 route.patch('/:srl/up/', {
-  params: BaseModel.paramsSrl,
+  ...srlRoute,
   body: ArticleModel.patchUpBody,
 }, async (ctx) => {
   checkingToken(ctx, { usePublic: true })

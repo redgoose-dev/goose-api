@@ -1,5 +1,5 @@
 import { Elysia } from 'elysia'
-import { BaseModel } from '@/libs/models'
+import { srlRoute } from '@/libs/models'
 import { AuthModel } from './__model'
 import { IS_DEV } from '@/libs/assets'
 import { checkingToken } from '@/libs/verify'
@@ -112,7 +112,7 @@ route.put('/account/', {
 // 🍄 계정 삭제
 import deleteAccount from './delete-account'
 route.delete('/account/:srl/', {
-  params: BaseModel.paramsSrl,
+  ...srlRoute,
   body: AuthModel.deleteAccountBody,
 }, (ctx) => {
   const token = checkingToken(ctx)
@@ -166,7 +166,7 @@ route.get('/passkey/', (ctx) => {
 // 🌳 패스키 이름 수정
 import patchPasskey from './patch-passkey-item'
 route.patch('/passkey/:srl/', {
-  params: BaseModel.paramsSrl,
+  ...srlRoute,
   body: AuthModel.patchPasskey,
 }, (ctx) => {
   const token = checkingToken(ctx)
@@ -177,7 +177,7 @@ route.patch('/passkey/:srl/', {
 // 🍄 패스키 삭제
 import deletePasskey from './delete-passkey-item'
 route.delete('/passkey/:srl/', {
-  params: BaseModel.paramsSrl,
+  ...srlRoute,
   body: AuthModel.deletePasskey,
 }, (ctx) => {
   const token = checkingToken(ctx)
@@ -220,7 +220,7 @@ route.put('/token/', {
 // 🌳 공개용 토큰 수정하기
 import { default as patchTokenItem } from './patch-token-item'
 route.patch('/token/:srl/', {
-  params: BaseModel.paramsSrl,
+  ...srlRoute,
   body: AuthModel.patchTokenBody,
 }, (ctx) => {
   const token = checkingToken(ctx)
@@ -235,7 +235,7 @@ route.patch('/token/:srl/', {
 // 🍄 공개용 토큰 만료시키기
 import { default as deleteTokenItem } from './delete-token-item'
 route.delete('/token/:srl/', {
-  params: BaseModel.paramsSrl,
+  ...srlRoute,
 }, (ctx) => {
   const token = checkingToken(ctx)
   deleteTokenItem(token.account_srl, ctx.params.srl)

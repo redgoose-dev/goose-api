@@ -1,5 +1,7 @@
 # App
 
+조회·수정·삭제 경로에는 번호 또는 코드를 사용합니다. 앱 생성·수정과 경로에서 코드는 영문자, 숫자, 밑줄, 하이픈만 허용합니다. 숫자만 있으면 번호로 해석합니다. 기존 코드에 점 등 허용되지 않는 문자가 있으면 번호로 접근하세요. 경로 형식이 맞지 않으면 인증 전에 404를 반환합니다.
+
 클라이언트 서비스를 구분하는 데이터를 관리합니다.
 
 
@@ -33,10 +35,10 @@ PUT /app/
 ### Request
 
 ```
-PATCH /app/{srl:int}/
+PATCH /app/{srl:int|str}/
 
 @headers {str} Authorization / [required] 액세스 토큰
-@param {int} srl / [required] 앱 srl 번호
+@param {int|str} srl / [required] 앱 srl 번호나 코드
 @data {str} code / 앱 코드 (UNIQUE)
 @data {str} name / 앱 이름
 @data {str} description / 앱 설명
@@ -85,7 +87,7 @@ GET /app/
 ### Request
 
 ```
-GET /app/{srl:int}/
+GET /app/{srl:int|str}/
 
 @headers {str} Authorization / [required] 액세스 토큰
 @param {int|str} srl / [required] 앱 srl 번호나 코드
@@ -109,10 +111,10 @@ GET /app/{srl:int}/
 ### Request
 
 ```
-DELETE /app/{srl:int}/
+DELETE /app/{srl:int|str}/
 
 @headers {str} Authorization / [required] 액세스 토큰
-@param {int} srl / [required] 앱 srl 번호
+@param {int|str} srl / [required] 앱 srl 번호나 코드
 ```
 
 ### Response

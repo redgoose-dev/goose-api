@@ -1,7 +1,7 @@
 import { Elysia } from 'elysia'
 import { checkingToken } from '@/libs/verify'
 import { classifySrlCode } from '@/libs/service'
-import { BaseModel } from '@/libs/models'
+import { srlRoute, srlCodeRoute } from '@/libs/models'
 import { NestModel } from './__model'
 
 const route = new Elysia({
@@ -27,7 +27,7 @@ route.get('/', {
 // 🌻 Detail
 import { default as getItem } from './get-item'
 route.get('/:srl/', {
-  params: BaseModel.paramsSrlCode,
+  ...srlCodeRoute,
   query: NestModel.getItemQuery,
 }, async (ctx) => {
   checkingToken(ctx, { usePublic: true })
@@ -59,7 +59,7 @@ route.put('/', {
 // 🌳 Patch
 import { default as patchItem } from './patch-item'
 route.patch('/:srl/', {
-  params: BaseModel.paramsSrl,
+  ...srlRoute,
   body: NestModel.patchItemBody,
 }, async (ctx) => {
   checkingToken(ctx)
@@ -73,7 +73,7 @@ route.patch('/:srl/', {
 // 🍄 Delete
 import { default as deleteItem } from './delete-item'
 route.delete('/:srl/', {
-  params: BaseModel.paramsSrl,
+  ...srlRoute,
 }, async (ctx) => {
   checkingToken(ctx)
   await deleteItem(ctx.params.srl)
