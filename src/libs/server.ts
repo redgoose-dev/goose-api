@@ -3,14 +3,11 @@ import { colorText } from './strings'
 /**
  * 서버 오픈 메시지 출력
  */
-export function openServer(_app: any): void
+export function openServer(server: Bun.Server<unknown> | undefined, serviceName = 'Service'): void
 {
-  const { server, store } = _app
   if (!server) return
 
   const { port, hostname, development } = server
-  const { service } = store
-  const serviceName = service.serviceName ?? 'Service'
   const assets = {
     cyan: '\x1b[36m',
     yellow: '\x1b[33m',

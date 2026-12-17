@@ -5,9 +5,9 @@ import { WS_TIMEOUT } from '@/libs/assets'
 
 export async function open(ws: any)
 {
-  const { oAuth } = ws.data.store.service.data
+  const { oAuth } = ws.store.service.data
   // set sessionId
-  const session = ws.data.id
+  const session = ws.id
   // set timer for close
   const timer = setTimeout(() => {
     ws.send({ mode: 'AUTH_TIMEOUT', timeout: WS_TIMEOUT })
@@ -28,7 +28,7 @@ export async function open(ws: any)
 
 export async function message(ws: any, data: ZZ)
 {
-  const { oAuth } = ws.data.store.service.data
+  const { oAuth } = ws.store.service.data
   const { mode, provider, session, access_token } = data
   try
   {
@@ -67,11 +67,11 @@ export async function message(ws: any, data: ZZ)
 
 export async function close(ws: any)
 {
-  const { oAuth } = ws.data.store.service.data
-  if (oAuth.has(ws.data.id))
+  const { oAuth } = ws.store.service.data
+  if (oAuth.has(ws.id))
   {
-    const item = oAuth.get(ws.data.id)
+    const item = oAuth.get(ws.id)
     if (item.timer) clearTimeout(item.timer)
-    oAuth.delete(ws.data.id)
+    oAuth.delete(ws.id)
   }
 }

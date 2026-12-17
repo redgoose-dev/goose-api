@@ -10,7 +10,9 @@ const route = new Elysia({
 
 // 🌿 Index
 import { default as getIndex } from './get-index'
-route.get('/', async (ctx) => {
+route.get('/', {
+  query: NestModel.getIndexQuery,
+}, async (ctx) => {
   checkingToken(ctx, { usePublic: true })
   const data = await getIndex({
     query: ctx.query,
@@ -20,13 +22,14 @@ route.get('/', async (ctx) => {
     message: 'Complete get Nest index.',
     data,
   }
-}, {
-  query: NestModel.getIndexQuery,
 })
 
 // 🌻 Detail
 import { default as getItem } from './get-item'
-route.get('/:srl/', async (ctx) => {
+route.get('/:srl/', {
+  params: BaseModel.paramsSrlCode,
+  query: NestModel.getItemQuery,
+}, async (ctx) => {
   checkingToken(ctx, { usePublic: true })
   const data = await getItem({
     ...classifySrlCode(ctx.params.srl),
@@ -36,14 +39,13 @@ route.get('/:srl/', async (ctx) => {
     message: 'Complete get Nest item.',
     data,
   }
-}, {
-  params: BaseModel.paramsSrlCode,
-  query: NestModel.getItemQuery,
 })
 
 // 🌱 Create
 import { default as putItem } from './put-item'
-route.put('/', async (ctx) => {
+route.put('/', {
+  body: NestModel.putItemBody,
+}, async (ctx) => {
   checkingToken(ctx)
   const data = await putItem({
     body: ctx.body,
@@ -52,32 +54,30 @@ route.put('/', async (ctx) => {
     message: 'Complete add Nest.',
     data,
   }
-}, {
-  body: NestModel.putItemBody,
 })
 
 // 🌳 Patch
 import { default as patchItem } from './patch-item'
-route.patch('/:srl/', async (ctx) => {
+route.patch('/:srl/', {
+  params: BaseModel.paramsSrl,
+  body: NestModel.patchItemBody,
+}, async (ctx) => {
   checkingToken(ctx)
   await patchItem({
     srl: ctx.params.srl,
     body: ctx.body,
   })
   return 'Complete update Nest.'
-}, {
-  params: BaseModel.paramsSrl,
-  body: NestModel.patchItemBody,
 })
 
 // 🍄 Delete
 import { default as deleteItem } from './delete-item'
-route.delete('/:srl/', async (ctx) => {
+route.delete('/:srl/', {
+  params: BaseModel.paramsSrl,
+}, async (ctx) => {
   checkingToken(ctx)
   await deleteItem(ctx.params.srl)
   return 'Complete delete Nest.'
-}, {
-  params: BaseModel.paramsSrl,
 })
 
 export default route

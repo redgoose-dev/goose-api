@@ -2,7 +2,7 @@
 
 ## 현재 아키텍처
 
-개인용 CMS의 콘텐츠 API다. TypeScript/ESM 소스를 Bun으로 실행하고 Elysia로 HTTP·WebSocket 요청을 처리한다. 콘텐츠는 `bun:sqlite`, 파일·환경설정은 파일시스템에 저장한다. ORM, DI 컨테이너, 별도의 repository/service 계층은 없다.
+개인용 CMS의 콘텐츠 API다. TypeScript/ESM 소스를 Bun으로 실행하고 Elysia 2 (`2.0.0-rc.9`)로 HTTP·WebSocket 요청을 처리한다. 콘텐츠는 `bun:sqlite`, 파일·환경설정은 파일시스템에 저장한다. ORM, DI 컨테이너, 별도의 repository/service 계층은 없다.
 
 ```text
 src/main.ts                 서버 조립과 실행

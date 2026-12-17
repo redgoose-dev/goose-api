@@ -88,15 +88,15 @@ export type ExampleModel = {
 // __index.ts의 라우트 등록 부분
 // 🌱 Create
 import { default as putItem } from './put-item'
-route.put('/', async (ctx) => {
+route.put('/', {
+  body: ExampleModel.putItemBody,
+}, async (ctx) => {
   checkingToken(ctx)
   const data = await putItem({ body: ctx.body })
   return {
     message: 'Complete add Example.',
     data,
   }
-}, {
-  body: ExampleModel.putItemBody,
 })
 ```
 

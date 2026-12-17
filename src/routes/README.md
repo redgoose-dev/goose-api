@@ -2,6 +2,12 @@
 
 [Best Practice](https://elysiajs.com/essential/best-practice.html) 문서에서 구조를 참고하고 구성합니다.
 
+## 라우트 등록
+
+Elysia 2에서는 `__index.ts`에서 경로, 스키마 옵션, 핸들러 순으로 등록합니다.
+옵션이 없으면 `route.get(path, handler)`처럼 두 인자만 사용합니다.
+[등록 예제](../../docs/coding-conventions.md#라우트와-핸들러-예제)를 참고하세요.
+
 ## Endpoints
 
 - `/`

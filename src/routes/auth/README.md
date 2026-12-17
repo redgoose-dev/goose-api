@@ -43,7 +43,9 @@ GET /auth/redirect/{provider:str}/
 API 서비스에서 페이지 리로드없이 비동기로 인증하기 위하여 웹소켓을 이용합니다.
 클라이언트에서 인증을 시작할때 웹소켓을 연결하고, 상황에 따라 메시지를 주고 받습니다.
 
-테스트 html 코드는 [get_test_websocket.html](./get_test_websocket.html) 파일을 참고하거나 개발서버를 열고 `/auth/test_websocket/` 주소를 이용하여 테스트할 수 있습니다.
+Elysia 2의 `websocket()`을 인증 라우트에 등록합니다. 연결 경로는 `/auth/ws/authorize/`이며, `ws.id`를 세션 키로 사용하고 `ws.store.service.data.oAuth`에서 연결을 관리합니다.
+
+[테스트 HTML](./get-ws-test.html)을 참고하거나 개발 서버의 `/auth/ws-test/`에서 테스트할 수 있습니다.
 
 
 ## 인증 검사하기

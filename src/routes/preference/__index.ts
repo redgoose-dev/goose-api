@@ -20,7 +20,9 @@ route.get('/', async (ctx) => {
 
 // 🌳 Patch
 import { default as patchItem } from './patch-item'
-route.patch('/', async (ctx) => {
+route.patch('/', {
+  body: PreferenceModel.patchItemBody,
+}, async (ctx) => {
   checkingToken(ctx)
   const { service } = ctx.store as Store
   await patchItem({
@@ -28,8 +30,6 @@ route.patch('/', async (ctx) => {
     body: ctx.body,
   })
   return 'Complete update Preference.'
-}, {
-  body: PreferenceModel.patchItemBody,
 })
 
 export default route

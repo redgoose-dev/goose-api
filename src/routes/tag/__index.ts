@@ -8,7 +8,9 @@ const route = new Elysia({
 
 // 🌿 Index
 import { default as getIndex } from './get-index'
-route.get('/', async (ctx) => {
+route.get('/', {
+  query: TagModel.getIndexQuery,
+}, async (ctx) => {
   checkingToken(ctx, { usePublic: true })
   const data = await getIndex({
     query: ctx.query,
@@ -18,32 +20,30 @@ route.get('/', async (ctx) => {
     message: 'Complete get Tag index.',
     data,
   }
-}, {
-  query: TagModel.getIndexQuery,
 })
 
 // 🌳 Patch
 import { default as patchItem } from './patch-item'
-route.patch('/', async (ctx) => {
+route.patch('/', {
+  body: TagModel.patchItemBody,
+}, async (ctx) => {
   checkingToken(ctx)
   await patchItem({
     body: ctx.body,
   })
   return 'Complete update Tag.'
-}, {
-  body: TagModel.patchItemBody,
 })
 
 // 🍄 Delete
 import { default as deleteItem } from './delete-item'
-route.delete('/', async (ctx) => {
+route.delete('/', {
+  body: TagModel.deleteItemBody,
+}, async (ctx) => {
   checkingToken(ctx)
   await deleteItem({
     body: ctx.body,
   })
   return 'Complete delete Tag.'
-}, {
-  body: TagModel.deleteItemBody,
 })
 
 export default route

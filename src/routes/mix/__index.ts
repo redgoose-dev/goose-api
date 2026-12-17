@@ -8,15 +8,15 @@ const route = new Elysia({
 
 // 🌵 Main
 import { default as postIndex } from './post-index'
-route.post('/', async (ctx) => {
+route.post('/', {
+  body: MixModel.postIndexBody,
+}, async (ctx) => {
   const token = checkingToken(ctx, { usePublic: true })
   return await postIndex({
     body: ctx.body,
     token,
     ctx,
   })
-}, {
-  body: MixModel.postIndexBody,
 })
 
 export default route

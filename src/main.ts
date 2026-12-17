@@ -32,7 +32,7 @@ app.use(logging)
 app.onRequest(({ request, store, server }: any) => {
   registerRequestTracking(request, store.logger.getContext(request), server)
 })
-app.onAfterResponse({ as: 'global' }, ({ request }) => {
+app.onAfterResponse('global', ({ request }) => {
   clearRequestTracking(request)
 })
 app.onError(({ request }) => {
@@ -40,7 +40,7 @@ app.onError(({ request }) => {
 })
 
 // set hooks
-app.onAfterHandle({ as: 'global' }, onResponse)
+app.onAfterHandle('global', onResponse)
 app.onError(onErrorAfter)
 
 // set routes
@@ -69,12 +69,12 @@ app.listen({
 })
 
 // print server message
-openServer(app)
+openServer(app.server, service.serviceName)
 
 // DEV: 검사용
 // if (server.dev)
 // {
 //   setInterval(() => {
-//     console.log(`[${Date.now()}]`, (app.store as any).service.data.oAuth.keys())
+//     console.log(`[${Date.now()}]`, service.data.oAuth.keys())
 //   }, 2000)
 // }

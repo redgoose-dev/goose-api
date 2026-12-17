@@ -9,7 +9,9 @@ const route = new Elysia({
 
 // 🌿 Index
 import { default as getIndex } from './get-index'
-route.get('/', async (ctx) => {
+route.get('/', {
+  query: ArticleModel.getIndexQuery,
+}, async (ctx) => {
   const token = checkingToken(ctx, { usePublic: true })
   const data = await getIndex({
     query: ctx.query,
@@ -20,13 +22,14 @@ route.get('/', async (ctx) => {
     message: 'Complete get Article index.',
     data,
   }
-}, {
-  query: ArticleModel.getIndexQuery,
 })
 
 // 🌻 Detail
 import { default as getItem } from './get-item'
-route.get('/:srl/', async (ctx) => {
+route.get('/:srl/', {
+  params: BaseModel.paramsSrl,
+  query: ArticleModel.getItemQuery,
+}, async (ctx) => {
   const token = checkingToken(ctx, { usePublic: true })
   const data = await getItem({
     srl: ctx.params.srl,
@@ -37,9 +40,6 @@ route.get('/:srl/', async (ctx) => {
     message: 'Complete get Article.',
     data,
   }
-}, {
-  params: BaseModel.paramsSrl,
-  query: ArticleModel.getItemQuery,
 })
 
 // 🌱 Create
@@ -55,54 +55,54 @@ route.put('/', async (ctx) => {
 
 // 🌳 Patch
 import { default as patchItem } from './patch-item'
-route.patch('/:srl/', async (ctx) => {
+route.patch('/:srl/', {
+  params: BaseModel.paramsSrl,
+  body: ArticleModel.patchItemBody,
+}, async (ctx) => {
   checkingToken(ctx)
   await patchItem({
     srl: ctx.params.srl,
     body: ctx.body,
   })
   return 'Complete update Article.'
-}, {
-  params: BaseModel.paramsSrl,
-  body: ArticleModel.patchItemBody,
 })
 
 // 🍄 Delete
 import { default as deleteItem } from './delete-item'
-route.delete('/:srl/', async (ctx) => {
+route.delete('/:srl/', {
+  params: BaseModel.paramsSrl,
+}, async (ctx) => {
   checkingToken(ctx)
   await deleteItem(ctx.params.srl)
   return 'Complete delete Article.'
-}, {
-  params: BaseModel.paramsSrl,
 })
 
 // 🌳 Change Nest
 import { default as patchChangeNest } from './patch-change-nest'
-route.patch('/:srl/change-nest/', async (ctx) => {
+route.patch('/:srl/change-nest/', {
+  params: BaseModel.paramsSrl,
+  body: ArticleModel.patchChangeNestBody,
+}, async (ctx) => {
   checkingToken(ctx)
   await patchChangeNest({
     srl: ctx.params.srl,
     body: ctx.body,
   })
   return 'Complete update change.'
-}, {
-  params: BaseModel.paramsSrl,
-  body: ArticleModel.patchChangeNestBody,
 })
 
 // 🌳 Update up count
 import { default as patchUp } from './patch-up'
-route.patch('/:srl/up/', async (ctx) => {
+route.patch('/:srl/up/', {
+  params: BaseModel.paramsSrl,
+  body: ArticleModel.patchUpBody,
+}, async (ctx) => {
   checkingToken(ctx, { usePublic: true })
   await patchUp({
     srl: ctx.params.srl,
     body: ctx.body,
   })
   return 'Complete update up count.'
-}, {
-  params: BaseModel.paramsSrl,
-  body: ArticleModel.patchUpBody,
 })
 
 export default route

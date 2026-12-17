@@ -9,7 +9,9 @@ const route = new Elysia({
 
 // 🌿 Index
 import { default as getIndex } from './get-index'
-route.get('/', async (ctx) => {
+route.get('/', {
+  query: ChecklistModel.getIndexQuery,
+}, async (ctx) => {
   checkingToken(ctx, { usePublic: false })
   const data = await getIndex({
     query: ctx.query,
@@ -19,13 +21,14 @@ route.get('/', async (ctx) => {
     message: 'Complete get Checklist index.',
     data,
   }
-}, {
-  query: ChecklistModel.getIndexQuery,
 })
 
 // 🌻 Detail
 import { default as getItem } from './get-item'
-route.get('/:srl/', async (ctx) => {
+route.get('/:srl/', {
+  params: BaseModel.paramsSrl,
+  query: ChecklistModel.getItemQuery,
+}, async (ctx) => {
   checkingToken(ctx, { usePublic: false })
   const data = await getItem({
     srl: ctx.params.srl,
@@ -35,14 +38,13 @@ route.get('/:srl/', async (ctx) => {
     message: 'Complete get Checklist.',
     data,
   }
-}, {
-  params: BaseModel.paramsSrl,
-  query: ChecklistModel.getItemQuery,
 })
 
 // 🌱 Create
 import { default as putItem } from './put-item'
-route.put('/', async (ctx) => {
+route.put('/', {
+  body: ChecklistModel.putItemBody,
+}, async (ctx) => {
   checkingToken(ctx)
   const data = await putItem({
     body: ctx.body,
@@ -51,32 +53,30 @@ route.put('/', async (ctx) => {
     message: 'Complete add Checklist.',
     data,
   }
-}, {
-  body: ChecklistModel.putItemBody,
 })
 
 // 🌳 Patch
 import { default as patchItem } from './patch-item'
-route.patch('/:srl/', async (ctx) => {
+route.patch('/:srl/', {
+  params: BaseModel.paramsSrl,
+  body: ChecklistModel.patchItemBody,
+}, async (ctx) => {
   checkingToken(ctx)
   await patchItem({
     srl: ctx.params.srl,
     body: ctx.body,
   })
   return 'Complete update Checklist.'
-}, {
-  params: BaseModel.paramsSrl,
-  body: ChecklistModel.patchItemBody,
 })
 
 // 🍄 Delete
 import { default as deleteItem } from './delete-item'
-route.delete('/:srl/', async (ctx) => {
+route.delete('/:srl/', {
+  params: BaseModel.paramsSrl,
+}, async (ctx) => {
   checkingToken(ctx)
   await deleteItem(ctx.params.srl)
   return 'Complete delete Checklist.'
-}, {
-  params: BaseModel.paramsSrl,
 })
 
 export default route

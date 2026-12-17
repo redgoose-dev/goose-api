@@ -12,7 +12,9 @@ const route = new Elysia({
 })
 
 // 🌿 Index
-route.get('/', async (ctx) => {
+route.get('/', {
+  query: LogModel.getIndexQuery,
+}, async (ctx) => {
   checkingToken(ctx)
   const data = await getIndex({
     query: ctx.query,
@@ -22,12 +24,12 @@ route.get('/', async (ctx) => {
     message: 'Complete get Log index.',
     data,
   }
-}, {
-  query: LogModel.getIndexQuery,
 })
 
 // 🌻 Detail
-route.get('/:id/', async (ctx) => {
+route.get('/:id/', {
+  params: LogModel.getItemParams,
+}, async (ctx) => {
   checkingToken(ctx)
   const data = await getItem({
     id: ctx.params.id,
@@ -37,12 +39,12 @@ route.get('/:id/', async (ctx) => {
     message: 'Complete get Log.',
     data,
   }
-}, {
-  params: LogModel.getItemParams,
 })
 
 // 🌻 Summary
-route.get('/summary/', async (ctx) => {
+route.get('/summary/', {
+  query: LogModel.getSummaryQuery,
+}, async (ctx) => {
   checkingToken(ctx)
   const data = await getSummary({
     query: ctx.query,
@@ -52,8 +54,6 @@ route.get('/summary/', async (ctx) => {
     message: 'Complete get Log summary.',
     data,
   }
-}, {
-  query: LogModel.getSummaryQuery,
 })
 
 route.onStop(() => {

@@ -25,19 +25,23 @@ export const BaseModel = {
 
   paramsTableSelect: t.Object({
     table: t.Optional(t.String()),
-    where: t.Optional(t.Union([ t.String(), t.ArrayString() ])),
+    where: t.Optional(t.Union([ t.String(), t.ArrayString(t.String()) ])),
     values: t.Optional(t.Record(t.String(), t.Any())),
-    join: t.Optional(t.Union([ t.String(), t.ArrayString() ])),
+    join: t.Optional(t.Union([ t.String(), t.ArrayString(t.String()) ])),
   }),
 
-  booleanLike: t.Transform(t.Union([
+  booleanLike: t.Codec(t.Union([
     t.Boolean(),
-    t.BooleanString(),
+    t.Literal('true'),
+    t.Literal('false'),
     t.Numeric({ minimum: 0, maximum: 1 }),
     t.Literal('0'),
     t.Literal('1'),
   ]))
-    .Decode((value) => Boolean(value))
+    .Decode((value) => {
+      if (typeof value === 'string') return value === 'true' || value === '1'
+      return Boolean(value)
+    })
     .Encode((value) => value),
 
   paramsProvider: t.Object({
