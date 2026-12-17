@@ -360,7 +360,8 @@ test('single account index upgrades without losing tokens or passkeys', () => {
 test('equal accounts share content and manage only their own credentials', async () => {
   setup()
   const first = await login()
-  const create = { current_password: 'initial', id: 'second', password: 'another', email: 'two@example.com' }
+  const avatar = 'https://example.com/second.png'
+  const create = { current_password: 'initial', id: 'second', password: 'another', email: 'two@example.com', avatar }
   expect((await request('accounts/', 'GET')).status).toBe(401)
   expect((await request('account/', 'PUT', first.access, { ...create, current_password: 'bad' })).status).toBe(401)
   const response = await request('account/', 'PUT', first.access, create)
@@ -370,7 +371,7 @@ test('equal accounts share content and manage only their own credentials', async
   const logged = await request('login/', 'POST', '', { id: 'SECOND', password: 'another' })
   const { data: second } = await logged.json() as { data: { access: string, refresh: string } }
   const list = await (await request('accounts/', 'GET', second.access)).json()
-  expect(list).toMatchObject({ data: { total: 2, index: [ { uid: 'test_id' }, { uid: 'second' } ] } })
+  expect(list).toMatchObject({ data: { total: 2, index: [ { uid: 'test_id', avatar: null }, { uid: 'second', avatar } ] } })
   expect(JSON.stringify(list)).not.toContain('password')
   expect(JSON.stringify(list)).not.toContain('two@example.com')
   expect((await request('account/', 'PATCH', second.access, { id: 'TEST_ID' })).status).toBe(409)

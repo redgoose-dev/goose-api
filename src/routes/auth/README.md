@@ -240,7 +240,7 @@ Complete update account.
 
 ### 계정 목록 조회
 
-로그인한 계정도 목록에 포함됩니다. 계정 번호 오름차순이며 이름을 입력하지 않은 계정의 `name`은 `null`입니다. 이메일, 비밀번호 해시, 인증 정보는 반환하지 않습니다.
+로그인한 계정도 목록에 포함됩니다. 계정 번호 오름차순이며 이름을 입력하지 않은 계정의 `name`은 `null`입니다. `avatar`에는 이미지 URL이 들어갑니다. 미등록 시 `null`, 빈 문자열로 지운 경우 `""`이므로 두 경우 모두 기본 이미지를 표시하세요. 이메일, 비밀번호 해시, 인증 정보는 반환하지 않습니다.
 
 **요청**
 
@@ -257,8 +257,8 @@ Authorization: 0123456789abcdef0123456789abcdef
   "data": {
     "total": 2,
     "index": [
-      { "srl": 1, "uid": "goose", "name": "Goose", "created_at": "2026-12-01 09:00:00" },
-      { "srl": 2, "uid": "editor", "name": null, "created_at": "2026-12-17T02:00:00.000Z" }
+      { "srl": 1, "uid": "goose", "name": "Goose", "avatar": "https://example.com/avatar.png", "created_at": "2026-12-01 09:00:00" },
+      { "srl": 2, "uid": "editor", "name": null, "avatar": null, "created_at": "2026-12-17T02:00:00.000Z" }
     ]
   }
 }
