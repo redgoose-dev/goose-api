@@ -2,14 +2,14 @@
 
 ## 현재 아키텍처
 
-개인용 CMS의 콘텐츠 API다. TypeScript/ESM 소스를 Bun으로 실행하고 Elysia 2 (`2.0.0-rc.9`)로 HTTP·WebSocket 요청을 처리한다. 콘텐츠는 `bun:sqlite`, 파일·환경설정은 파일시스템에 저장한다. ORM, DI 컨테이너, 별도의 repository/service 계층은 없다.
+개인용 CMS의 콘텐츠 API다. TypeScript/ESM 소스를 Bun으로 실행하고 Elysia 2 (`2.0.0-rc.9`)로 HTTP 요청을 처리한다. 콘텐츠는 `bun:sqlite`, 파일·환경설정은 파일시스템에 저장한다. ORM, DI 컨테이너, 별도의 repository/service 계층은 없다.
 
 ```text
 src/main.ts                 서버 조립과 실행
 src/util.ts                 설치/삭제/비밀번호 초기화/캐시 정리 CLI
 src/build.ts                서버와 CLI의 Bun 번들 빌드
 src/classes/                상태 또는 연결을 가진 클래스
-src/classes/provider/       인증 제공자 구현과 레지스트리
+src/classes/provider/       비밀번호 인증과 토큰 발급
 src/libs/                   공통 함수·정책·스키마·로깅
 src/routes/<feature>/       기능별 라우트·스키마·핸들러·헬퍼
 resource/seed.sql           새 콘텐츠 DB의 초기 스키마
@@ -40,7 +40,7 @@ resource/preference.json    초기 설정
 | `classes/` | DB 연결, Service 상태, 업로더, provider | 기능마다 관성적으로 추가하는 서비스 계층 |
 | `libs/` | 여러 기능이 실제 공유하는 함수와 정책 | 한 엔드포인트만 쓰는 로직의 무조건 이동 |
 
-기능 간 `__helper.ts` 참조는 현재 구조에 존재한다. 새 계층을 도입하기 전에 해당 헬퍼를 찾는다. `ctx` 전체 전달은 OAuth 콜백·파일 응답·mix처럼 HTTP 기능이 필요한 기존 예외에서 사용한다.
+기능 간 `__helper.ts` 참조는 현재 구조에 존재한다. 새 계층을 도입하기 전에 해당 헬퍼를 찾는다. `ctx` 전체 전달은 파일 응답·mix처럼 HTTP 기능이 필요한 기존 예외에서 사용한다.
 
 ## 기능 지도
 
@@ -54,7 +54,7 @@ resource/preference.json    초기 설정
 | `json` | JSON 콘텐츠 |
 | `tag` | 태그와 연결 테이블 관리 |
 | `file` | 업로드·바이너리 응답·이미지 변환·캐시·연결 콘텐츠 권한 |
-| `auth` | 로그인·갱신·프로바이더 관리·공개용 토큰·OAuth WebSocket |
+| `auth` | 로그인·갱신·프로바이더 관리·공개용 토큰 |
 | `preference` | Service 설정 조회·파일 저장 |
 | `log` | 별도 로그 DB 조회·요약. 비공개 인증 |
 | `mix` | 등록된 핸들러들을 순차 실행하고 앞 결과를 다음 입력에 참조 |
@@ -64,6 +64,6 @@ resource/preference.json    초기 설정
 
 ## 응답과 오류
 
-조회·생성의 대표 응답은 `{ message, data }`, 목록 핸들러 결과는 `{ total, index }`다. 일부 수정·삭제는 문자열을 반환한다. 파일은 `Response`, OAuth는 redirect/문자열, mix는 `__message`를 포함한 별도 구조다. 공통 훅이 모든 응답을 JSON envelope로 변환하지 않는다.
+조회·생성의 대표 응답은 `{ message, data }`, 목록 핸들러 결과는 `{ total, index }`다. 일부 수정·삭제는 문자열을 반환한다. 파일은 `Response`, mix는 `__message`를 포함한 별도 구조다. 공통 훅이 모든 응답을 JSON envelope로 변환하지 않는다.
 
 업무 오류는 [ServiceError](../src/classes/ServiceError.ts)를 사용한다. [onErrorAfter](../src/libs/service.ts)는 401을 `Unauthorized`, 422를 `Invalid request data.`로 반환하고 301/302는 redirect로 처리한다. 기존 핸들러에는 데이터 없음에 204를 사용하는 패턴이 있다. 새 기능을 이유로 기존 상태 코드나 응답을 일괄 통일하지 않는다.

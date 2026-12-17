@@ -70,11 +70,3 @@ app.listen({
 
 // print server message
 openServer(app.server, service.serviceName)
-
-// DEV: 검사용
-// if (server.dev)
-// {
-//   setInterval(() => {
-//     console.log(`[${Date.now()}]`, service.data.oAuth.keys())
-//   }, 2000)
-// }

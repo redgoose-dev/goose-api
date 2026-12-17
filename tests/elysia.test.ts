@@ -12,7 +12,6 @@ const service = {
   serviceName: 'test',
   version: '1.0.0',
   dev: false,
-  data: { oAuth: new Map() },
 }
 const app = new Elysia()
   .state('service', service)
@@ -81,39 +80,10 @@ test('preference decodes boolean, numeric and string flags', async () => {
   }
 })
 
-test('OAuth WebSocket opens a session and releases it on close', async () => {
-  app.listen({ hostname: '127.0.0.1', port: 0 })
-  const socket = new WebSocket(`ws://127.0.0.1:${app.server?.port}/auth/ws/authorize/`)
-  try
+test('removed authentication routes are unavailable', async () => {
+  for (const path of [ 'redirect/google', 'callback/google', 'ws/authorize', 'ws-test' ])
   {
-    function nextMessage(): Promise<string>
-    {
-      return new Promise((resolve, reject) => {
-        socket.onmessage = event => resolve(event.data)
-        socket.onerror = () => reject(new Error('WebSocket connection failed'))
-      })
-    }
-
-    const { mode, session } = JSON.parse(await nextMessage())
-    expect(mode).toBe('AUTH_OPEN')
-    expect(session).toBeString()
-    expect(service.data.oAuth.has(session)).toBe(true)
-
-    const link = nextMessage()
-    socket.send(JSON.stringify({ mode: 'AUTH_START', provider: 'github', session }))
-    const { mode: reply, url } = JSON.parse(await link)
-    expect(reply).toBe('AUTH_LINK')
-    expect(new URL(url).hostname).toBe('github.com')
-
-    await new Promise<void>((resolve) => {
-      socket.onclose = () => resolve()
-      socket.close()
-    })
-    expect(service.data.oAuth.size).toBe(0)
-  }
-  finally
-  {
-    socket.close()
-    await app.stop(true)
+    const response = await app.handle(new Request(`http://localhost/auth/${path}/`))
+    expect(response.status).toBe(404)
   }
 })

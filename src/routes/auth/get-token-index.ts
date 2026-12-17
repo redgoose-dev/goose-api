@@ -1,4 +1,5 @@
 import DB, { db } from '@/classes/DB'
+import { PASSWORD_TOKEN_FILTER } from '@/classes/provider'
 import ServiceError from '@/classes/ServiceError'
 import MOD from '@/classes/MOD'
 import Provider from '@/classes/provider/Provider'
@@ -14,7 +15,7 @@ export default async function getTokenIndex({ query }: GetTokenIndexParams)
   try
   {
     // expires = NULL 인 데이터만 조회 (공개용 토큰은 NULL)
-    let _where: string[] = [ 'AND expires IS NULL' ]
+    let _where: string[] = [ 'AND expires IS NULL', `AND ${PASSWORD_TOKEN_FILTER}` ]
     let _values: ZZ = {}
     if (query.token)
     {

@@ -1,6 +1,5 @@
 import { t } from 'elysia'
 import type { UnwrapSchema } from 'elysia'
-import { PROVIDER_CODE, type ProviderCode } from '@/classes/provider'
 
 /**
  * # `_a` 파라메터 사용하기
@@ -43,10 +42,6 @@ export const BaseModel = {
       return Boolean(value)
     })
     .Encode((value) => value),
-
-  paramsProvider: t.Object({
-    provider: t.UnionEnum(Object.values(PROVIDER_CODE) as [ProviderCode, ...ProviderCode[]]),
-  }),
 
 } as const
 

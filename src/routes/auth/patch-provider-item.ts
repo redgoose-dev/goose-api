@@ -25,9 +25,9 @@ export default async function patchProviderItem({ srl, body }: PatchProviderItem
       throw new ServiceError('Provider not found.', { status: 204 })
     }
 
-    if (body.password !== undefined && provider.code !== PROVIDER_CODE.PASSWORD)
+    if (provider.code !== PROVIDER_CODE.PASSWORD)
     {
-      throw new ServiceError('Password is only supported by the password provider.', { status: 400 })
+      throw new ServiceError('Unsupported provider.', { status: 400 })
     }
 
     if (body.id !== undefined)

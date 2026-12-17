@@ -1,4 +1,5 @@
 import DB, { db } from '@/classes/DB'
+import { PASSWORD_TOKEN_FILTER } from '@/classes/provider'
 import ServiceError from '@/classes/ServiceError'
 
 /**
@@ -53,7 +54,7 @@ export function checkingToken(ctx: any, op: Partial<CheckingTokenOptions> = {}):
     // get token data
     const _token = (_op.refreshToken !== undefined) ? db.getData({
       table: DB.TABLE.TOKEN,
-      where: `refresh = $refreshToken AND (expires IS NULL OR expires > 0)`,
+      where: `${PASSWORD_TOKEN_FILTER} AND refresh = $refreshToken AND (expires IS NULL OR expires > 0)`,
       values: { '$refreshToken': _op.refreshToken },
     }) : getTokenDataByAccess(ctx, _op.accessToken)
     if (!_token.data)
@@ -113,7 +114,7 @@ function getTokenDataByAccess(ctx: any, accessToken?: string)
   if (!_accessToken) throw new ServiceError('Token is invalid.', { status: 401 })
   return db.getData({
     table: DB.TABLE.TOKEN,
-    where: `access LIKE $accessToken`,
+    where: `${PASSWORD_TOKEN_FILTER} AND access LIKE $accessToken`,
     values: { '$accessToken': `%${_accessToken}` },
   })
 }

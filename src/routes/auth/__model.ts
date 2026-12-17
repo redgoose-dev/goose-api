@@ -4,33 +4,15 @@ import { PATTERN_CODE, PATTERN_URL, PATTERN_EMAIL, PATTERN_MOD } from '@/libs/va
 
 export const AuthModel = {
 
-  getRedirectQuery: t.Object({
-    redirect_uri: t.String(),
-    access_token: t.Optional(t.String()),
-  }),
-
-  getCallbackQuery: t.Object({
-    code: t.Optional(t.String()),
-    error: t.Optional(t.String()),
-    error_description: t.Optional(t.String()),
-    state: t.Optional(t.String()),
-  }),
-
   postRenewBody: t.Object({
     refresh: t.String(),
   }),
 
-  postReadyLogin: t.Object({
-    redirect_uri: t.String({ pattern: PATTERN_URL }),
-  }),
   postLoginBody: t.Object({
     id: t.String({ pattern: PATTERN_CODE }),
     password: t.String(),
   }),
 
-  getProviderIndexQuery: t.Object({
-    redirect_uri: t.String({ pattern: PATTERN_URL }),
-  }),
   putProviderBody: t.Object({
     id: t.String({ pattern: PATTERN_CODE }),
     name: t.Optional(t.String()),
@@ -56,14 +38,6 @@ export const AuthModel = {
   }),
   patchTokenBody: t.Object({
     description: t.String(),
-  }),
-
-  wsAuthorizeMessageBody: t.Object({
-    mode: t.String(),
-    provider: t.String(),
-    session: t.String(),
-    redirect_uri: t.Optional(t.String()),
-    access_token: t.Optional(t.String()),
   }),
 
 } as const

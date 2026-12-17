@@ -7,14 +7,13 @@ import { hashSync, genSaltSync, compareSync } from 'bcryptjs'
 import { sign, verify } from 'jsonwebtoken'
 import type { SignOptions } from 'jsonwebtoken'
 import Provider from './Provider'
-import { PROVIDER_CODE, PROVIDER_TYPE } from './'
+import { PROVIDER_CODE } from './'
 
 const PASSWORD_HASH_ROUND = 9
 
 class ProviderPassword extends Provider {
 
   public code = PROVIDER_CODE.PASSWORD
-  public type = PROVIDER_TYPE.PASSWORD
   public description = 'password login'
   private accessSecret = Bun.env.AUTH_PASSWORD_ACCESS_SECRET as string
   private accessExpires = Bun.env.AUTH_PASSWORD_ACCESS_EXPIRES as SignOptions['expiresIn']
@@ -25,11 +24,6 @@ class ProviderPassword extends Provider {
   {
     const salt = genSaltSync(PASSWORD_HASH_ROUND)
     return hashSync(pw, salt)
-  }
-
-  public useProvider(): boolean
-  {
-    return Boolean(this.accessSecret && this.refreshSecret)
   }
 
   public verifyPassword(password: string, hashedPassword: string): boolean

@@ -9,6 +9,10 @@ import patchProviderItem from '../src/routes/auth/patch-provider-item'
 import postLogin from '../src/routes/auth/post-login'
 import getProviderItem from '../src/routes/auth/get-provider-item'
 import { getPublicProvider } from '../src/routes/auth/__helper'
+import { Elysia } from 'elysia'
+import auth from '@/routes/auth/__index'
+import { onErrorAfter } from '@/libs/service'
+import { checkingToken } from '@/libs/verify'
 import type { CheckinToken } from '../src/libs/verify'
 
 const seed = await Bun.file(new URL('../resource/seed.sql', import.meta.url)).text()
@@ -125,16 +129,53 @@ test('failed migration rolls back all schema and data changes', () => {
 })
 
 
-test('optional OAuth profile and password-only credentials', async () => {
-  db.run("INSERT INTO provider (code, uid, data, created_at) VALUES ('google', 'oauth', '{}', 'date')")
-  const row = db.getData({ table: 'provider', where: "code = 'google'" }).data
-  const account = await getProviderItem({ srl: row.srl, token: {} as CheckinToken })
-  expect(account).toEqual({ srl: row.srl, code: 'google', uid: 'oauth', created_at: 'date' })
-  await patchProviderItem({ srl: row.srl, body: { name: 'OAuth' } })
-  await expect(patchProviderItem({ srl: row.srl, body: { password: 'invalid' } })).rejects.toMatchObject({ status: 400 })
-  const data = JSON.parse(db.getData({ table: 'provider', where: "code = 'google'" }).data.data)
-  expect(data).toEqual({ name: 'OAuth' })
-  await expect(postLogin({ body: { id: 'oauth', password: 'invalid' } })).rejects.toMatchObject({ status: 401 })
+test('only password accounts and their tokens are available', async () => {
+  const api = new Elysia().state('service', { dev: false }).onError(onErrorAfter).use(auth)
+  function request(path: string, method: string, token = '', body?: object)
+  {
+    return api.handle(new Request(`http://localhost/auth/${path}/`, {
+      method,
+      headers: { authorization: token, ...(body && { 'content-type': 'application/json' }) },
+      body: JSON.stringify(body),
+    }))
+  }
+
+  db.run('DELETE FROM token')
+  db.run('DELETE FROM provider')
+  await putProviderItem({ body: { id: 'local', password: 'test' } })
+  db.run(`INSERT INTO provider (code, uid, created_at) VALUES ('google', 'legacy', 'date')`)
+  const legacy = db.getData({ table: 'provider', where: "code = 'google'" }).data
+  db.run(`INSERT INTO token (provider_srl, access, refresh, expires, created_at)
+    SELECT srl, code || '-access', code || '-refresh', 3600, ${DB.DATE_TIME} FROM provider
+    UNION ALL SELECT srl, code || '-public', NULL, NULL, '2020-01-01T00:00:00Z' FROM provider`)
+
+  for (const body of [ undefined, { redirect_uri: 'https://example.org' } ])
+  {
+    const ready = await request('ready-login', 'POST', '', body)
+    expect(await ready.json()).toMatchObject({ data: [ { name: 'password', type: 'password' } ] })
+  }
+  const list = await request('provider', 'GET', 'password-access')
+  expect(await list.json()).toMatchObject({ data: { total: 1, index: [ { code: 'password', auth_url: null } ] } })
+  expect((await request('provider', 'GET', 'google-access')).status).toBe(401)
+  await expect(getProviderItem({ srl: legacy.srl, token: checkingToken(null, { accessToken: 'password-access' }) })).rejects.toMatchObject({ status: 204 })
+  await expect(patchProviderItem({ srl: legacy.srl, body: { name: 'new' } })).rejects.toMatchObject({ status: 400 })
+  const password = db.getData({ table: 'provider', where: "code = 'password'" }).data
+  expect((await request(`provider/${password.srl}`, 'DELETE', 'password-access')).status).toBe(400)
+  expect((await request('renew', 'POST', '', { refresh: 'google-refresh' })).status).toBe(401)
+  expect(() => checkingToken(null, { accessToken: 'google-public', usePublic: true })).toThrow()
+  expect(checkingToken(null, { accessToken: 'password-public', usePublic: true }).public).toBeTruthy()
+  expect((await request('provider', 'GET', 'password-public')).status).toBe(401)
+  expect((await request('provider', 'GET')).status).toBe(401)
+  const tokens = await request('token', 'GET', 'password-access')
+  expect(await tokens.json()).toMatchObject({ data: { total: 1, index: [ { access: 'password-public' } ] } })
+
+  const renewed = await request('renew', 'POST', '', { refresh: 'password-refresh' })
+  const { data } = await renewed.json() as { data: { access: string, refresh: string } }
+  expect(data.access).toHaveLength(32)
+  expect((await request('checkin', 'POST', 'password-access')).status).toBe(401)
+  expect((await request('checkin', 'POST', data.access)).status).toBe(200)
+  expect((await request('logout', 'POST', data.access)).status).toBe(200)
+  expect((await request('renew', 'POST', '', { refresh: data.refresh })).status).toBe(401)
 })
 
 test('password provider without a hash rejects login with 401', async () => {

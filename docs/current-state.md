@@ -34,7 +34,7 @@
 | 관찰 사항 | 향후 작업에서의 의미 | 근거 |
 | --- | --- | --- |
 | 일부 들여쓰기·세미콜론·중괄호 예외가 있음 | 예외를 새 코드 규칙으로 복제하거나 전체 재포맷하지 않음 | `MOD.ts`, `verify.ts`, `auth/put-token-item.ts` |
-| 느슨한 `ZZ`/`any`와 전역 선언이 있음 | 새로운 계약은 가능한 명시하고 기존 공용 타입을 무작정 확대하지 않음 | `global.d.ts`, provider factory |
+| 느슨한 `ZZ`/`any`와 전역 선언이 있음 | 새로운 계약은 가능한 명시하고 기존 공용 타입을 무작정 확대하지 않음 | `global.d.ts` |
 | `ServiceError`는 옵션 `cause`를 받지만 저장하거나 `super`에 전달하지 않음 | catch 패턴만 보고 원인 체인이 보존된다고 가정하지 않음 | `classes/ServiceError.ts` |
 | 값 보간과 동적 field/order SQL이 있음 | 새 입력은 바인딩·식별자 검증을 사용 | `classes/DB.ts`, CRUD 핸들러 |
 | `addData`는 falsy 값을 생략 | 0/false/빈 문자열 저장을 별도로 검증 | `classes/DB.ts` |
@@ -42,7 +42,7 @@
 | mix가 핸들러를 직접 호출 | 일반 route의 스키마·권한이 자동 적용되지 않음. 현재 private 목록은 log 경로만 포함 | `mix/__helper.ts`, `mix/post-index.ts` |
 | 토큰 검색은 suffix LIKE, usePublic은 시간 검사 생략 | 일반 JWT/Bearer 인증으로 설명하지 않고 인증 변경 시 별도 검증 | `libs/verify.ts` |
 | Password 갱신에서 refresh 자체 검증 없음 | 새 인증 설계의 안전성 전제로 삼지 않음 | `provider/Password.ts`, `auth/post-renew.ts` |
-| provider 목록을 code로 묶음 | DB의 복수 계정 가능성과 목록 표현을 구분 | `auth/get-provider-index.ts`, `post-ready-login.ts` |
+| provider 목록은 password 계정 한 건만 표시 | DB의 복수 계정 가능성과 목록 표현을 구분 | `auth/get-provider-index.ts`, `post-ready-login.ts` |
 | 초기 seed와 저장 preference를 자동 업그레이드하지 않음 | 기존 설치 대응을 별도로 설계 | `util.ts`, `Service.ts` |
 
 이는 범위와 호환성을 판단하기 위한 관찰 목록이다. 문서 작성 과정에서 수정한 버그 목록도, 안전성이 검증된 전체 목록도 아니다. 관련 기능을 변경할 때 필요한 사항을 검증하고, 독립적인 개선은 범위를 분리한다.

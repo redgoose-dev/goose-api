@@ -1,4 +1,5 @@
 import DB, { db } from '@/classes/DB'
+import { PASSWORD_TOKEN_FILTER } from '@/classes/provider'
 import ServiceError from '@/classes/ServiceError'
 
 export default async function deleteTokenItem(srl: number)
@@ -8,7 +9,8 @@ export default async function deleteTokenItem(srl: number)
     // get item
     const item = db.getData({
       table: DB.TABLE.TOKEN,
-      where: `srl = ${srl} AND expires IS NULL`,
+      where: `srl = $srl AND expires IS NULL AND ${PASSWORD_TOKEN_FILTER}`,
+      values: { '$srl': srl },
     })
     if (!item.data)
     {

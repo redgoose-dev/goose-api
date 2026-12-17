@@ -1,4 +1,5 @@
 import DB, { db } from '@/classes/DB'
+import { PROVIDER_CODE } from '@/classes/provider'
 import ServiceError from '@/classes/ServiceError'
 import type { CheckinToken } from '@/libs/verify'
 import { getPublicProvider } from './__helper'
@@ -27,13 +28,11 @@ export default async function getProviderItem({ srl, token }: GetProviderItem)
       throw new ServiceError('Not found srl.', { status: 400 })
     }
 
-    // set where
-    const _where = `srl = ${_srl}`
-
     // get provider
     const provider = db.getData({
       table: DB.TABLE.PROVIDER,
-      where: _where,
+      where: 'srl = $srl AND code = $code',
+      values: { '$srl': _srl, '$code': PROVIDER_CODE.PASSWORD },
     })
     if (!provider.data)
     {

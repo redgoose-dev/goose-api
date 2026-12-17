@@ -1,38 +1,10 @@
 import { Elysia } from 'elysia'
-import { websocket } from 'elysia/websocket'
 import { BaseModel } from '@/libs/models'
 import { AuthModel } from './__model'
 import { checkingToken } from '@/libs/verify'
-import { IS_DEV } from '@/libs/assets'
 
 const route = new Elysia({
   prefix: '/auth',
-}).use(websocket())
-
-// 🌵 OAuth 인증요청으로 가기위한 경유지
-import { default as getRedirect } from './get-redirect'
-route.get('/redirect/:provider/', {
-  params: BaseModel.paramsProvider,
-  query: AuthModel.getRedirectQuery,
-}, async (ctx) => {
-  const url = await getRedirect({
-    code: ctx.params.provider,
-    query: ctx.query,
-  })
-  return ctx.redirect(url)
-})
-
-// 🌵 OAuth 에서 리다이렉트 콜백
-import { default as getCallback } from './get-callback'
-route.get('/callback/:provider/', {
-  params: BaseModel.paramsProvider,
-  query: AuthModel.getCallbackQuery,
-}, async (ctx) => {
-  return await getCallback({
-    ctx,
-    code: ctx.params.provider,
-    query: ctx.query,
-  })
 })
 
 // 🌵 인증 검사하기
@@ -69,12 +41,8 @@ route.post('/renew/', {
 
 // 🌻 로그인 준비를 위한 재료 가져오기
 import { default as postReadyLogin } from './post-ready-login'
-route.post('/ready-login/', {
-  body: AuthModel.postReadyLogin,
-}, async (ctx) => {
-  const data = await postReadyLogin({
-    body: ctx.body,
-  })
+route.post('/ready-login/', async () => {
+  const data = await postReadyLogin()
   return {
     message: 'Complete get ready login data.',
     data,
@@ -105,13 +73,9 @@ route.post('/logout/', async (ctx) => {
 
 // 🌿 프로바이더 목록 조회
 import { default as getProviderIndex } from './get-provider-index'
-route.get('/provider/', {
-  query: AuthModel.getProviderIndexQuery,
-}, async (ctx) => {
+route.get('/provider/', async (ctx) => {
   checkingToken(ctx)
-  const data = await getProviderIndex({
-    query: ctx.query,
-  })
+  const data = await getProviderIndex()
   return {
     message: 'Complete get provider index.',
     data,
@@ -224,24 +188,5 @@ route.delete('/token/:srl/', {
   await deleteTokenItem(ctx.params.srl)
   return 'The token has expired.'
 })
-
-// 🍁 프로바이더 인증 웹소켓
-import * as socketAuthorize from './ws-authorize'
-route.ws('/ws/authorize/', {
-  body: AuthModel.wsAuthorizeMessageBody,
-  open: (ws) => socketAuthorize.open(ws),
-  message: (ws, body) => socketAuthorize.message(ws, body),
-  close: (ws) => socketAuthorize.close(ws),
-})
-
-// for DEV
-if (IS_DEV)
-{
-  route.get('/ws-test/', async () => {
-    return new Response(Bun.file(`${import.meta.dir}/get-ws-test.html`), {
-      headers: { 'Content-Type': 'text/html; charset=utf-8' },
-    })
-  })
-}
 
 export default route

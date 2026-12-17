@@ -98,6 +98,6 @@ bun run resource/migrate-provider.ts /absolute/path/to/db.sqlite
 
 전환은 단일 IMMEDIATE 트랜잭션에서 컬럼을 변경하므로 srl, created_at, token 연결과 시퀀스를 보존한다. 실패하면 전체 rollback하며, 완료한 스키마에 재실행하면 변경 없이 종료한다. 예상하지 못한 중간 스키마는 거부한다. 이전 코드로 되돌리려면 서버를 중지하고 백업 DB도 함께 복원해야 한다.
 
-HTTP 입력 `id`는 DB의 `uid`로 매핑한다. 프로바이더 응답과 새 access JWT도 `user_id` 대신 `uid`를 사용하므로 클라이언트의 필드 참조를 변경해야 한다. 이미 발급된 토큰은 DB 기반 검사에서 계속 사용할 수 있다.
+HTTP 입력 `id`는 DB의 `uid`로 매핑한다. 프로바이더 응답과 새 access JWT도 `user_id` 대신 `uid`를 사용하므로 클라이언트의 필드 참조를 변경해야 한다. 패스워드 계정에 이미 발급된 토큰은 DB 기반 검사에서 계속 사용할 수 있다.
 
-name/avatar/email은 선택값이며 새 계정의 미제공 값은 생략한다. 응답의 `name`, `avatar`, `email`은 문자열 값이 있을 때만 포함한다. JSON 원문·password·확장 필드는 노출하지 않는다. 비밀번호는 password 프로바이더에서만 사용하며 OAuth 비밀번호 수정 요청은 400으로 거부한다. PATCH와 CLI 비밀번호 초기화는 다른 JSON 필드를 보존한다. 기존 DB 전환은 데이터 보존을 위해 null 값도 유지하고 조회 시 해당 필드를 생략한다.
+name/avatar/email은 선택값이며 새 계정의 미제공 값은 생략한다. 응답의 `name`, `avatar`, `email`은 문자열 값이 있을 때만 포함한다. JSON 원문·password·확장 필드는 노출하지 않는다. 인증과 계정 관리는 password 행만 사용한다. 다른 계정과 토큰은 DB에 보존하되 사용하지 않는다. PATCH와 CLI 비밀번호 초기화는 다른 JSON 필드를 보존한다. 기존 DB 전환은 데이터 보존을 위해 null 값도 유지하고 조회 시 해당 필드를 생략한다.

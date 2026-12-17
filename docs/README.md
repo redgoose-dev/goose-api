@@ -24,7 +24,7 @@
 | 작업 | 먼저 확인할 파일 |
 | --- | --- |
 | 일반 CRUD | [app 라우트](../src/routes/app/__index.ts), [모델](../src/routes/app/__model.ts), [생성 핸들러](../src/routes/app/put-item.ts) |
-| 인증 제공자 | [provider 레지스트리](../src/classes/provider/index.ts), [auth 라우트](../src/routes/auth/__index.ts), [토큰 검사](../src/libs/verify.ts) |
+| 인증 제공자 | [인증 상수](../src/classes/provider/index.ts), [auth 라우트](../src/routes/auth/__index.ts), [토큰 검사](../src/libs/verify.ts) |
 | DB/관계/삭제 | [DB](../src/classes/DB.ts), [seed](../resource/seed.sql), 대상 기능 `__helper.ts` |
 | 파일/이미지 | [FileUploader](../src/classes/FileUploader.ts), [file helper](../src/routes/file/__helper.ts), [파일 조회](../src/routes/file/get-item.ts) |
 | 복합 요청 | [mix helper](../src/routes/mix/__helper.ts), [실행 핸들러](../src/routes/mix/post-index.ts) |

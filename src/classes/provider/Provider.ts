@@ -2,9 +2,6 @@
  * Provider
  */
 
-import type { ProviderCode } from './'
-import { PATHS } from '@/libs/assets'
-
 abstract class Provider {
 
   constructor() {}
@@ -24,11 +21,6 @@ abstract class Provider {
   {
     const now = Math.floor(Date.now() / 1000)
     return exp - now
-  }
-
-  public getAuthorizeLink(code: ProviderCode, redirectUri: string)
-  {
-    return `${PATHS.URL}/auth/redirect/${code}/?redirect_uri=${redirectUri}`
   }
 
 }

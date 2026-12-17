@@ -1,6 +1,6 @@
 import DB, { db } from '@/classes/DB'
 import ServiceError from '@/classes/ServiceError'
-import { getProvider } from '@/classes/provider'
+import ProviderPassword from '@/classes/provider/Password'
 import type { CheckinToken } from '@/libs/verify'
 
 type PostRenewParams = {
@@ -19,19 +19,20 @@ export default async function postRenew({ token, refreshToken }: PostRenewParams
       throw new ServiceError('Invalid refresh token.', { status: 400 })
     }
 
-    // 프로바이더 데이터 가져오기
+    const __provider__ = new ProviderPassword()
     const provider = db.getData({
       table: DB.TABLE.PROVIDER,
-      where: `srl = ${token.provider_srl}`,
+      where: 'srl = $srl AND code = $code',
+      values: { '$srl': token.provider_srl, '$code': __provider__.code },
     })
-
-    // 프로바이더 클래스 가져오기
-    const __provider__ = getProvider(provider.data.code)
+    if (!provider.data)
+    {
+      throw new ServiceError('Provider not found.', { status: 401 })
+    }
 
     // 새로운 엑세스 토큰 만들기
     const newToken = await __provider__.renewToken({
       provider: provider.data,
-      refresh: refreshToken,
     })
     if (!newToken?.access)
     {

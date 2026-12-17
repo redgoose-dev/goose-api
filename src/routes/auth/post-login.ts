@@ -19,7 +19,7 @@ export default async function postLogin({ body }: PostLoginParams)
     const provider = db.getData({
       table: DB.TABLE.PROVIDER,
       where: [
-        `AND code LIKE $code`,
+        `AND code = $code`,
         `AND uid LIKE $uid`,
       ],
       values: {
