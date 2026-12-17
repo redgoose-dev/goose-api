@@ -13,23 +13,16 @@ export const AuthModel = {
     password: t.String(),
   }),
 
-  putProviderBody: t.Object({
-    id: t.String({ pattern: PATTERN_CODE }),
-    name: t.Optional(t.String()),
-    avatar: t.Optional(t.String({ pattern: PATTERN_URL })),
-    email: t.Optional(t.String({ pattern: PATTERN_EMAIL })),
-    password: t.String(),
-  }),
-  patchProviderBody: t.Object({
+  patchAccountBody: t.Object({
     id: t.Optional(t.String({ pattern: PATTERN_CODE })),
     name: t.Optional(t.String()),
     avatar: t.Optional(t.String({ pattern: PATTERN_URL })),
     email: t.Optional(t.String({ pattern: PATTERN_EMAIL })),
-    password: t.Optional(t.String()),
+    password: t.Optional(t.String({ minLength: 1 })),
   }),
 
   getTokenQuery: t.Object({
-    order: t.Optional(t.String()),
+    order: t.Optional(t.String({ pattern: '^(srl|created_at|description)( (asc|desc|ASC|DESC))?$' })),
     token: t.Optional(t.String()),
     mod: t.Optional(t.String({ pattern: PATTERN_MOD })),
   }),

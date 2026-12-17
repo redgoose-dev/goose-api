@@ -12,7 +12,7 @@ src/
 ├── build.ts         # 서버와 CLI 번들 빌드
 ├── global.d.ts      # 환경변수와 공유 타입 선언
 ├── classes/         # 서비스 상태, DB 접근, 파일 업로드 등
-│   └── provider/    # 비밀번호 인증 제공자
+│   └── Token.ts     # 토큰 발급과 검증
 ├── libs/            # 공통 함수와 설정
 │   └── logging/     # 콘솔 출력, SQLite 기록, 요청 추적
 └── routes/          # 기능별 라우트와 처리 코드
@@ -47,7 +47,7 @@ Sharp는 번들에 포함하지 않고 실행 시 외부 의존성으로 사용�
 | [classes/DB.ts](classes/DB.ts) | 콘텐츠 SQLite 데이터베이스 접근 |
 | [classes/DB_Log.ts](classes/DB_Log.ts), [classes/DB_LogReader.ts](classes/DB_LogReader.ts) | 로그 데이터베이스 기록 및 조회 |
 | [classes/FileUploader.ts](classes/FileUploader.ts) | 파일 업로드 처리 |
-| [classes/provider/](classes/provider/) | 비밀번호 인증 및 토큰 발급 |
+| [Password](classes/Password.ts), [Token](classes/Token.ts) | 비밀번호 인증 및 토큰 발급 |
 | [libs/assets.ts](libs/assets.ts) | 공통 상수, 경로, 정책 값 |
 | [libs/service.ts](libs/service.ts) | 공통 응답 및 오류 처리 |
 | [libs/verify.ts](libs/verify.ts) | 인증 토큰 및 입력 검증 |

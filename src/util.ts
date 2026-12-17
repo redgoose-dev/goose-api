@@ -1,8 +1,7 @@
 import { rm, mkdir, exists, readdir, cp } from 'node:fs/promises'
 import { Database } from 'bun:sqlite'
 import minimist from 'minimist'
-import { PROVIDER_CODE } from '@/classes/provider'
-import ProviderPassword from '@/classes/provider/Password'
+import Password from '@/classes/Password'
 import { prompt, message } from '@/libs/cli'
 import { verifyEmail, verifyId } from '@/libs/verify'
 import * as fileHelper from '@/routes/file/__helper'
@@ -156,15 +155,8 @@ function addAccount(db: Database, account: ZZ)
   const { id, name, password } = account
   try
   {
-    const sql = `INSERT INTO provider (code, uid, data, created_at) VALUES (?, ?, ?, DATETIME("now", "localtime"))`
-    db.run(sql, [
-      PROVIDER_CODE.PASSWORD,
-      id,
-      JSON.stringify({
-        name,
-        password: ProviderPassword.hashPassword(String(password)),
-      }),
-    ])
+    db.run(`INSERT INTO account (uid, name, password, created_at) VALUES (?, ?, ?, datetime('now', 'localtime'))`,
+      [ id, name ?? null, Password.hashPassword(String(password)) ])
     message('run', '계정을 추가했습니다.')
   }
   catch (_e: any)
@@ -243,12 +235,18 @@ switch (argv._[0])
       error: 'Invalid password.',
     })
     const db = connectDatabase()
-    const query = db.query(`UPDATE provider SET data = json_set(data, '$.password', $password) WHERE code LIKE $code`)
-    query.run({
-      '$code': PROVIDER_CODE.PASSWORD,
-      '$password': ProviderPassword.hashPassword(newPassword),
-    })
-    if (db) db.close()
+    try
+    {
+      db.transaction(() => {
+        const result = db.run('UPDATE account SET password = ?', [ Password.hashPassword(newPassword) ])
+        if (result.changes !== 1) throw new Error('Expected one account.')
+        db.run('UPDATE token SET expires = 0 WHERE expires > 0')
+      }).immediate()
+    }
+    finally
+    {
+      db.close()
+    }
     exit('비밀번호 재설정 완료.', false)
     break
   case METHOD.CLEAN_CACHE:

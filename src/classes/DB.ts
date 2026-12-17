@@ -22,7 +22,7 @@ class DB {
     FILE: 'file',
     JSON: 'json',
     NEST: 'nest',
-    PROVIDER: 'provider',
+    ACCOUNT: 'account',
     TAG: 'tag',
     MAP_TAG: 'map_tag',
     TOKEN: 'token',
@@ -112,14 +112,7 @@ class DB {
 
   run(sql: string, values?: ParamRunValues)
   {
-    if (values === undefined)
-    {
-      this.#connect().run(sql)
-    }
-    else
-    {
-      this.#connect().run(sql, values || {})
-    }
+    return values === undefined ? this.#connect().run(sql) : this.#connect().run(sql, values)
   }
 
   transaction(mode: 'begin'|'commit'|'rollback', inTransaction?: boolean): boolean

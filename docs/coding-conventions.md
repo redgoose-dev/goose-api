@@ -2,7 +2,7 @@
 
 ## 규칙의 근거
 
-명시적 설정은 [.editorconfig](../.editorconfig), [tsconfig.json](../tsconfig.json)이다. 아래 문법·구조 관례는 주로 [app 라우트](../src/routes/app/__index.ts), [app 모델](../src/routes/app/__model.ts), [app 생성](../src/routes/app/put-item.ts), [Password](../src/classes/provider/Password.ts)에서 확인했다. 모든 기존 파일이 완벽히 일치하지는 않는다. 우연한 예외를 확대하지 말고 아래 기준과 수정 지점의 문맥을 함께 따른다.
+명시적 설정은 [.editorconfig](../.editorconfig), [tsconfig.json](../tsconfig.json)이다. 아래 문법·구조 관례는 주로 [app 라우트](../src/routes/app/__index.ts), [app 모델](../src/routes/app/__model.ts), [app 생성](../src/routes/app/put-item.ts), [Password](../src/classes/Password.ts)에서 확인했다. 모든 기존 파일이 완벽히 일치하지는 않는다. 우연한 예외를 확대하지 말고 아래 기준과 수정 지점의 문맥을 함께 따른다.
 
 현재 추적 파일에는 ESLint/Prettier 설정과 lint/format 스크립트가 없다. 일반적인 포매터 기본값을 이 저장소의 규칙으로 간주하지 않는다.
 
@@ -38,19 +38,19 @@ const values = [ 'first', 'second' ].map((value) => {
 
 | 대상 | 관례 |
 | --- | --- |
-| 기능 폴더 | 단수 소문자: `article`, `provider` |
+| 기능 폴더 | 단수 소문자: `article`, `auth` |
 | 라우트 처리 파일 | 메서드 + 동작의 kebab-case: `get-index.ts`, `put-item.ts`, `patch-change-nest.ts` |
 | 공통 역할 파일 | `__index.ts`, `__model.ts`, 필요할 때 `__helper.ts` |
 | 클래스 파일/타입 | PascalCase: `ServiceError.ts`, `PutItemParams` |
 | 함수·일반 변수 | camelCase: `putItem`, `refreshToken` |
 | 상수 묶음 | `PROVIDER_CODE`, `PATHS`, `DB.TABLE` |
-| DB/API 필드 | 기존 snake_case 보존: `provider_srl`, `created_at`, `redirect_uri` |
+| DB/API 필드 | 기존 snake_case 보존: `account_srl`, `created_at` |
 
 외부 의존성, 프로젝트 공통 모듈(`@/`), 기능 내 상대 경로(`./`) 순서를 기본으로 주변 import 배치를 따른다. 타입만 필요하면 `import type`을 사용한다. 소스 import의 확장자는 보통 생략한다.
 
 `__index.ts`에서는 기능 주석 바로 아래에 핸들러 import를 두고 해당 route 호출을 이어 쓰는 관례가 있다. 이를 자동 정렬로 모두 파일 위로 이동하지 않는다. 개별 핸들러·클래스는 default export, 헬퍼·상수는 named export를 기본으로 한다.
 
-`_where`, `_values`, `_ready`, `_e`, `__provider__`는 기존 지역 변수 관례다. 수정하는 함수에서 이를 존중하되 모든 새 변수에 밑줄을 강제하지 않는다.
+`_where`, `_values`, `_ready`, `_e`는 기존 지역 변수 관례다. 수정하는 함수에서 이를 존중하되 모든 새 변수에 밑줄을 강제하지 않는다.
 
 ## 테스트 파일 위치
 

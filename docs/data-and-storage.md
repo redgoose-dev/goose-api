@@ -4,7 +4,7 @@
 
 | 위치 | 내용과 관리 코드 |
 | --- | --- |
-| `PATH_DATA/db.sqlite` | 콘텐츠·provider·token, `classes/DB.ts` |
+| `PATH_DATA/db.sqlite` | 콘텐츠·account·token, `classes/DB.ts` |
 | `PATH_DATA/log.sqlite` | 요청 로그, `DB_Log.ts`/`DB_LogReader.ts` |
 | `PATH_DATA/preference.json` | 실행 설정, `Service.loadPreference()`/`updatePreference()` |
 | `PATH_DATA/upload/origin`, `upload/cover` | 업로드 파일, `FileUploader`와 file 헬퍼 |
@@ -30,8 +30,8 @@
 | `comment` | module=`article`과 module_srl로 댓글 대상을 표현 |
 | `file` | module(`article`/`checklist`/`comment`/`json`)과 module_srl, 경로·MIME |
 | `tag`, `map_tag` | 태그와 module(`article`/`json`/`checklist`) 연결 |
-| `provider` | `(code, uid)` 고유 계정, JSON 객체를 담는 data 컬럼 |
-| `token` | provider_srl, 원본 access, expires, refresh |
+| `account` | 고유 인덱스로 한 행만 허용. uid, password 해시, name, email, avatar, created_at |
+| `token` | account_srl, 원본 access, expires, refresh |
 
 `module`/`module_srl`은 여러 종류의 대상을 가리키므로 일반 FK가 모든 관계를 보장하지 않는다. `app.__helper.remove()` → nest → article → comment/tag/file처럼 애플리케이션 헬퍼가 삭제를 전파한다. 직접 행만 지우면 파일·연관 데이터가 남을 수 있다.
 
@@ -43,10 +43,9 @@ seed의 `PRAGMA foreign_keys = ON`은 설치 시 사용한 연결에 적용된�
 
 ```typescript
 const item = db.getData({
-  table: DB.TABLE.PROVIDER,
-  where: 'code = $code AND uid = $uid',
+  table: DB.TABLE.ACCOUNT,
+  where: 'uid = $uid',
   values: {
-    '$code': code,
     '$uid': uid,
   },
 })
@@ -86,18 +85,16 @@ file 상세 조회는 숫자 srl 요청과 code 요청의 캐시 사용이 다�
 
 콘텐츠 DB는 현재 DELETE journal, 로그 DB는 WAL과 batch queue를 사용한다. 로그 조회는 별도 reader 연결이다. 콘텐츠 DB 변경을 로그 DB에 기계적으로 적용하지 않는다. 로그 구조·보관 정책·요청 ID는 [로깅 문서](../src/libs/logging/README.md)를 참고한다.
 
-## provider JSON 전환
+## 계정 전환
 
-신규 설치는 `uid`와 `data`를 사용한다. SQLite의 `data`는 JSON 객체만 허용하는 CHECK가 있는 TEXT이며 기본값은 `{}`다. 기존 `user_name`, `user_avatar`, `user_email`, `user_password` 값은 각각 `data.name`, `data.avatar`, `data.email`, `data.password`로 옮긴다. 비밀번호는 기존 bcrypt 해시를 그대로 보존한다. `(code, uid)` 고유 제약과 uid 인덱스를 유지한다.
-
-기존 설치는 서버와 DB 쓰기 작업을 중지하고 DB를 백업한 뒤 아래 명령을 한 번 실행하고 새 서버를 시작한다. seed 재설치로 대체하지 않는다. 자동 실행되지 않는다.
+신규 설치는 seed에 account와 token이 포함된다. 기존 설치는 자동 전환하지 않는다. 서버와 쓰기 작업을 중지하고 db.sqlite를 별도 백업한 다음 저장소 루트에서 실행한다. install은 기존 파일을 삭제할 수 있다.
 
 ```sh
-bun run resource/migrate-provider.ts /absolute/path/to/db.sqlite
+bun run resource/migrate-account.ts /absolute/path/to/db.sqlite
 ```
 
-전환은 단일 IMMEDIATE 트랜잭션에서 컬럼을 변경하므로 srl, created_at, token 연결과 시퀀스를 보존한다. 실패하면 전체 rollback하며, 완료한 스키마에 재실행하면 변경 없이 종료한다. 예상하지 못한 중간 스키마는 거부한다. 이전 코드로 되돌리려면 서버를 중지하고 백업 DB도 함께 복원해야 한다.
-
-HTTP 입력 `id`는 DB의 `uid`로 매핑한다. 프로바이더 응답과 새 access JWT도 `user_id` 대신 `uid`를 사용하므로 클라이언트의 필드 참조를 변경해야 한다. 패스워드 계정에 이미 발급된 토큰은 DB 기반 검사에서 계속 사용할 수 있다.
-
-name/avatar/email은 선택값이며 새 계정의 미제공 값은 생략한다. 응답의 `name`, `avatar`, `email`은 문자열 값이 있을 때만 포함한다. JSON 원문·password·확장 필드는 노출하지 않는다. 인증과 계정 관리는 password 행만 사용한다. 다른 계정과 토큰은 DB에 보존하되 사용하지 않는다. PATCH와 CLI 비밀번호 초기화는 다른 JSON 필드를 보존한다. 기존 DB 전환은 데이터 보존을 위해 null 값도 유지하고 조회 시 해당 필드를 생략한다.
+- [전환 스크립트](../resource/migrate-account.ts)는 provider의 uid/data 구조와 과거 user_id 기반 구조를 지원한다. 후자는 이전 변환 함수를 같은 트랜잭션에서 먼저 실행한다.
+- password 계정이 정확히 하나이고 비밀번호 해시가 있어야 한다. srl, uid, 해시, name, email, avatar, created_at과 연결된 일반·공개용 토큰 번호 및 access를 유지한다. 공개용·폐기된 토큰의 refresh는 옮기지 않는다.
+- **기존 provider와 token 테이블을 교체한다.** OAuth 계정, 그 토큰, 고아 토큰, 정의되지 않은 JSON 확장 필드는 이전하지 않는다. 필요한 정보는 전환 전에 백업에서 별도 보관한다.
+- 계정 수 불일치, 토큰 끝 32자 중복 또는 FK 오류가 있으면 전체 rollback한다. 전환 완료 DB에 재실행하면 변경하지 않는다.
+- 새 서버와 [변경된 클라이언트](../src/routes/auth/README.md)를 함께 적용하고 로그인과 공개용 연동을 확인한다. 이전 버전으로 복귀할 때는 서버를 중지하고 백업 DB와 이전 코드를 함께 복원한다.

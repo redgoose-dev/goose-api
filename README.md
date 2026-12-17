@@ -19,6 +19,8 @@ Bun과 Elysia로 서버를 실행하며, SQLite에 데이터를 저장합니다.
 
 ## 시작하기
 
+기존 provider 기반 설치는 업데이트 전에 [계정 DB 전환 절차](docs/data-and-storage.md#계정-전환)와 [인증 API 변경 사항](src/routes/auth/README.md#클라이언트-전환)을 확인하세요.
+
 Bun이 설치된 환경에서 다음 명령으로 프로젝트를 준비합니다.
 
 ```shell
@@ -107,7 +109,7 @@ bun run dev:util uninstall -y
 
 ### 비밀번호 재설정
 
-비밀번호 프로바이더에서 사용하는 비밀번호를 재설정합니다.
+계정 비밀번호를 재설정하고 모든 일반 로그인 세션을 종료합니다. 공개용 토큰은 유지됩니다.
 
 ```shell
 bun run dev:util reset-password

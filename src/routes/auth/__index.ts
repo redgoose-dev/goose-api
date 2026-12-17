@@ -11,9 +11,7 @@ const route = new Elysia({
 import { default as postCheckin } from './post-checkin'
 route.post('/checkin/', async (ctx) => {
   const token = checkingToken(ctx)
-  const data = await postCheckin({
-    token,
-  })
+  const data = postCheckin(token.account_srl)
   return {
     message: 'Complete checkin.',
     data,
@@ -25,14 +23,7 @@ import { default as postRenew } from './post-renew'
 route.post('/renew/', {
   body: AuthModel.postRenewBody,
 }, async (ctx) => {
-  const token = checkingToken(undefined, {
-    checkExpires: false,
-    refreshToken: ctx.body.refresh,
-  })
-  const data = await postRenew({
-    token,
-    refreshToken: ctx.body.refresh,
-  })
+  const data = postRenew(ctx.body.refresh)
   return {
     message: 'Complete renew token.',
     data,
@@ -42,19 +33,19 @@ route.post('/renew/', {
 // 🌻 로그인 준비를 위한 재료 가져오기
 import { default as postReadyLogin } from './post-ready-login'
 route.post('/ready-login/', async () => {
-  const data = await postReadyLogin()
+  const data = postReadyLogin()
   return {
     message: 'Complete get ready login data.',
     data,
   }
 })
 
-// 🌵 패스워드 타입의 프로바이더 로그인
+// 🌵 로그인
 import { default as postLogin } from './post-login'
 route.post('/login/', {
   body: AuthModel.postLoginBody,
 }, async (ctx) => {
-  const data = await postLogin({
+  const data = postLogin({
     body: ctx.body,
   })
   return {
@@ -63,7 +54,7 @@ route.post('/login/', {
   }
 })
 
-// 🌵 패스워드 타입의 프로바이더 로그아웃
+// 🌵 로그아웃
 import { default as postLogout } from './post-logout'
 route.post('/logout/', async (ctx) => {
   const token = checkingToken(ctx)
@@ -71,67 +62,24 @@ route.post('/logout/', async (ctx) => {
   return 'Complete logout'
 })
 
-// 🌿 프로바이더 목록 조회
-import { default as getProviderIndex } from './get-provider-index'
-route.get('/provider/', async (ctx) => {
-  checkingToken(ctx)
-  const data = await getProviderIndex()
-  return {
-    message: 'Complete get provider index.',
-    data,
-  }
-})
-
-// 🌻 프로바이더 상세정보 조회
-import { default as getProviderItem } from './get-provider-item'
-route.get('/provider/:srl/', {
-  params: BaseModel.paramsSrl,
-}, async (ctx) => {
+// 🌻 내 계정 조회
+import getAccount from './get-account'
+route.get('/account/', (ctx) => {
   const token = checkingToken(ctx)
-  const data = await getProviderItem({
-    srl: ctx.params.srl,
-    token,
-  })
   return {
-    message: 'Complete get provider.',
-    data,
+    message: 'Complete get account.',
+    data: getAccount(token.account_srl),
   }
 })
 
-// 🌱 패스워드 타입의 프로바이더 등록
-import { default as putProviderItem } from './put-provider-item'
-route.put('/provider/', {
-  body: AuthModel.putProviderBody,
-}, async (ctx) => {
-  checkingToken(ctx)
-  await putProviderItem({
-    body: ctx.body,
-  })
-  return 'Complete add provider.'
-})
-
-// 🌳 패스워드 타입의 프로바이더 수정
-import { default as patchProviderItem } from './patch-provider-item'
-route.patch('/provider/:srl/', {
-  params: BaseModel.paramsSrl,
-  body: AuthModel.patchProviderBody,
-}, async (ctx) => {
-  checkingToken(ctx)
-  await patchProviderItem({
-    srl: ctx.params.srl,
-    body: ctx.body,
-  })
-  return 'Complete update provider.'
-})
-
-// 🍄 프로바이더 삭제
-import { default as deleteProviderItem } from './delete-provider-item'
-route.delete('/provider/:srl/', {
-  params: BaseModel.paramsSrl,
-}, async (ctx) => {
-  checkingToken(ctx)
-  await deleteProviderItem(ctx.params.srl)
-  return 'Complete delete provider.'
+// 🌳 내 계정 수정
+import patchAccount from './patch-account'
+route.patch('/account/', {
+  body: AuthModel.patchAccountBody,
+}, (ctx) => {
+  const token = checkingToken(ctx)
+  patchAccount(token.account_srl, ctx.body)
+  return 'Complete update account.'
 })
 
 // 🌿 공개용 토큰 목록 조회

@@ -9,7 +9,7 @@ src/main.ts                 서버 조립과 실행
 src/util.ts                 설치/삭제/비밀번호 초기화/캐시 정리 CLI
 src/build.ts                서버와 CLI의 Bun 번들 빌드
 src/classes/                상태 또는 연결을 가진 클래스
-src/classes/provider/       비밀번호 인증과 토큰 발급
+src/classes/Token.ts        세션 및 공개용 토큰 발급
 src/libs/                   공통 함수·정책·스키마·로깅
 src/routes/<feature>/       기능별 라우트·스키마·핸들러·헬퍼
 resource/seed.sql           새 콘텐츠 DB의 초기 스키마
@@ -24,7 +24,7 @@ resource/preference.json    초기 설정
 2. `service`를 Elysia store에 저장한다. 로그 제외 경로, 로깅 플러그인, 요청 추적, 응답·오류 훅을 연결한다.
 3. `routes/index.ts`의 모듈들을 명시적인 `app.use()`로 등록한다. 자동 디렉터리 탐색은 하지 않는다.
 4. Elysia가 요청 스키마를 검증하고 각 `__index.ts` 콜백이 인증 검사와 핸들러 호출을 연결한다.
-5. 핸들러는 필요한 인자만 받아 DB·헬퍼·프로바이더를 호출한다. 라우트는 결과를 응답 계약에 맞게 반환한다.
+5. 핸들러는 필요한 인자만 받아 DB·헬퍼·계정 처리 함수를 호출한다. 라우트는 결과를 응답 계약에 맞게 반환한다.
 6. 공통 훅은 헤더·오류 응답을 처리한다. 요청 추적은 완료/오류 시 정리하고 서버 중지 시 로그 대기열을 정리한다.
 
 이것은 책임을 설명한 흐름이다. 모든 라우트가 인증을 요구하거나 같은 JSON으로 응답하는 것은 아니다.
@@ -37,7 +37,7 @@ resource/preference.json    초기 설정
 | `__model.ts` | Elysia `t` 스키마와 `UnwrapSchema` 파생 타입 | DB 조회와 실행 시 부수효과 |
 | `get-index.ts` 등 | 단일 작업의 처리 순서와 결과 | 라우트 등록, 서버 실행 |
 | `__helper.ts` | 기능 안에서 재사용하는 조회·삭제·변환 | 관련 없는 범용 함수 모음 |
-| `classes/` | DB 연결, Service 상태, 업로더, provider | 기능마다 관성적으로 추가하는 서비스 계층 |
+| `classes/` | DB 연결, Service 상태, 업로더, Password, Token | 기능마다 관성적으로 추가하는 서비스 계층 |
 | `libs/` | 여러 기능이 실제 공유하는 함수와 정책 | 한 엔드포인트만 쓰는 로직의 무조건 이동 |
 
 기능 간 `__helper.ts` 참조는 현재 구조에 존재한다. 새 계층을 도입하기 전에 해당 헬퍼를 찾는다. `ctx` 전체 전달은 파일 응답·mix처럼 HTTP 기능이 필요한 기존 예외에서 사용한다.
@@ -54,7 +54,7 @@ resource/preference.json    초기 설정
 | `json` | JSON 콘텐츠 |
 | `tag` | 태그와 연결 테이블 관리 |
 | `file` | 업로드·바이너리 응답·이미지 변환·캐시·연결 콘텐츠 권한 |
-| `auth` | 로그인·갱신·프로바이더 관리·공개용 토큰 |
+| `auth` | 로그인·갱신·계정 관리·공개용 토큰 |
 | `preference` | Service 설정 조회·파일 저장 |
 | `log` | 별도 로그 DB 조회·요약. 비공개 인증 |
 | `mix` | 등록된 핸들러들을 순차 실행하고 앞 결과를 다음 입력에 참조 |

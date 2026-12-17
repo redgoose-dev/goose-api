@@ -1,158 +1,23 @@
-# Auth
+# 인증 API
 
-아이디와 비밀번호로 로그인합니다. 최초 계정은 설치 시 생성합니다. [기존 설치 전환 안내](../../../docs/auth-and-providers.md#계정-관리와-기존-설치-전환)를 확인하세요.
+최초 계정은 설치 CLI에서 생성한다. 로그인한 요청에는 `Authorization` 헤더로 access 32자를 그대로 보낸다. 로그인과 갱신의 응답은 `data.access`, `data.expires`(초), `data.refresh`다.
 
-## 인증 검사하기
+| 요청 | 입력과 동작 |
+| --- | --- |
+| POST /auth/ready-login/ | 본문 없이 호출한다. 계정이 있으면 `data`에 `[{"name":"password","type":"password"}]`를 반환한다. |
+| POST /auth/login/ | `id`, `password`로 로그인한다. |
+| POST /auth/renew/ | `refresh`로 한 번만 갱신할 수 있다. 성공하면 access와 refresh를 모두 교체한다. |
+| POST /auth/checkin/ | 로그인 상태를 확인하고 `data.account`를 반환한다. |
+| POST /auth/logout/ | 현재 세션을 폐기한다. |
+| GET /auth/account/ | `data`에 srl, uid, created_at과 저장된 name, email, avatar를 반환한다. |
+| PATCH /auth/account/ | id, name, email, avatar, password 중 지정한 값만 변경한다. 비밀번호를 변경하면 모든 기기에서 다시 로그인해야 한다. |
+| GET /auth/token/ | 공개용 토큰 목록을 조회한다. `token`은 정확한 32자 값으로 필터링하며 `mod=account`는 계정 정보를 포함한다. order는 srl, created_at, description과 선택적 asc/desc를 허용한다. |
+| PUT /auth/token/ | description을 받아 공개용 토큰을 발급한다. |
+| PATCH /auth/token/:srl/ | description을 수정한다. |
+| DELETE /auth/token/:srl/ | 공개용 토큰을 폐기한다. |
 
-`POST /auth/checkin/`에 로그인 응답의 `access`를 Authorization 헤더로 전달합니다. 인증에 성공하면 계정 정보를, 인증 실패 시 401을 반환합니다.
+준비·로그인·갱신 외에는 일반 로그인 토큰이 필요하다. 공개용 토큰은 허용된 조회 경로에만 사용한다. 비밀번호 초기화 후에도 유지되며 별도로 폐기한다.
 
-## 프로바이더
+## 클라이언트 전환
 
-프로바이더 관리에 대한 API 입니다.
-
-### 패스워드 타입의 프로바이더 만들기
-
-이미 패스워드 계정이 있으면 400을 반환합니다.
-
-```
-PUT /auth/provider/
-
-@headers {str} Authorization / 액세스 토큰
-@data {str} id / [required] 사용자 아이디
-@data {str} name / 사용자 이름 (선택)
-@data {str} avatar / 사용자 아바타 URL
-@data {str} email / 사용자 이메일 (선택)
-@data {str} password / [required] 사용자 비밀번호
-```
-
-### 수정하기
-
-```
-PATCH /auth/provider/{srl:int}/
-
-@headers {str} Authorization / [required] 액세스 토큰
-@param {int} srl / [required] 프로바이더 srl 번호
-@data {str} id / 사용자 아이디
-@data {str} name / 사용자 이름
-@data {str} avatar / 사용자 아바타 URL
-@data {str} email / 사용자 이메일
-@data {str} password / 사용자 비밀번호
-```
-
-### 목록 가져오기
-
-```
-GET /auth/provider/
-
-@headers {str} Authorization / [required] 액세스 토큰
-```
-
-### 상세정보 가져오기
-
-```
-GET /auth/provider/{srl:int}/
-
-@headers {str} Authorization / [required] 액세스 토큰
-@param {int} srl / 프로바이더 srl 번호
-```
-
-### 제거하기
-
-마지막 패스워드 계정은 삭제할 수 없습니다(400).
-
-```
-DELETE /auth/provider/{srl:int}/
-
-@headers {str} Authorization / [required] 액세스 토큰
-@param {int} srl / [required] 프로바이더 srl 번호
-```
-
-
-## 패스워드 타입으로 인증
-
-패스워드 방식의 프로바이더에 관한 API 입니다.
-
-### 로그인 준비
-
-요청 본문은 필요 없습니다. 계정이 있으면 `data`에 `[{"name":"password","type":"password"}]`를 반환합니다.
-
-```
-POST /auth/ready-login/
-```
-
-### 로그인
-
-```
-POST /auth/login/
-
-@data {str} id / [required] 사용자 아이디
-@data {str} password / [required] 사용자 비밀번호
-```
-
-### 로그아웃
-
-```
-POST /auth/logout/
-
-@headers {str} Authorization / [required] 액세스 토큰
-```
-
-
-## 엑세스 토큰
-
-엑세스 토큰에 대하여 다룹니다.
-
-### 엑세스 토큰 재발급받기
-
-```
-POST /auth/renew/
-
-@data {str} refresh / [required] 리프레시 토큰
-```
-
-### 공개용 엑세스 토큰
-
-공개 영역에서 사용할 수 있는 엑세스 토큰을 관리합니다.
-관리에는 로그인 토큰이 필요합니다. 공개용 토큰은 허용된 조회 API에서만 사용합니다.
-
-#### 만들기
-
-```
-PUT /auth/token/
-
-@headers {str} Authorization / [required] 액세스 토큰
-@data {str} description / 토큰 설명
-```
-
-#### 조회
-
-```
-GET /auth/token/
-
-@headers {str} Authorization / [required] 액세스 토큰
-@query {str} order='srl desc' / 정렬 기준 필드
-@query {str} token / 토큰
-@query {str} mod / 모드 (provider)
-```
-
-#### 설명 업데이트
-
-```
-PATCH /auth/token/{srl:int}/
-
-@headers {str} Authorization / [required] 액세스 토큰
-@data {str} description / 토큰 설명
-```
-
-#### 만료시키기
-
-```
-DELETE /auth/token/{srl:int}/
-
-@headers {str} Authorization / [required] 액세스 토큰
-```
-
-
-## 계정 저장 구조
-
-provider 테이블은 `uid`와 JSON 객체 `data`를 사용합니다. 이름·아바타·이메일·비밀번호 해시는 각각 `data.name`, `data.avatar`, `data.email`, `data.password`에 저장합니다. HTTP 입력 `id`는 유지하며 응답과 새 access JWT의 식별자는 `uid`입니다. 이름·아바타·이메일은 선택값이며 미제공 값은 저장하지 않습니다. 응답의 `name`, `avatar`, `email`도 문자열 값이 있을 때만 포함합니다. 계정 생성 시 비밀번호는 필수입니다. 비밀번호 해시와 임의의 확장 데이터는 응답하지 않습니다. PATCH는 지정하지 않은 JSON 값을 보존합니다. 기존 설치의 전환 방법은 [데이터와 저장소](../../../docs/data-and-storage.md#provider-json-전환)를 참고하세요.
+기존 provider 목록·상세·수정은 단일 계정 GET/PATCH로 통합했다. URL에 계정 번호를 보내지 않는다. provider 등록·삭제는 제거했다. 체크인 응답은 `data.provider`에서 `data.account`로 변경했고 code는 제거했다. 토큰 API의 `provider_srl`, `mod=provider`, `provider`는 각각 `account_srl`, `mod=account`, `account`로 바뀌었다. [DB 전환 절차](../../../docs/data-and-storage.md#계정-전환)를 참고한다.

@@ -1,10 +1,8 @@
 import DB, { db } from '@/classes/DB'
-import { PASSWORD_TOKEN_FILTER } from '@/classes/provider'
 import ServiceError from '@/classes/ServiceError'
 import MOD from '@/classes/MOD'
-import Provider from '@/classes/provider/Provider'
 import type { AuthModel } from './__model'
-import { getPublicProvider } from './__helper'
+import { getAccount } from './__helper'
 
 type GetTokenIndexParams = {
   query: AuthModel['getTokenQuery']
@@ -15,12 +13,12 @@ export default async function getTokenIndex({ query }: GetTokenIndexParams)
   try
   {
     // expires = NULL 인 데이터만 조회 (공개용 토큰은 NULL)
-    let _where: string[] = [ 'AND expires IS NULL', `AND ${PASSWORD_TOKEN_FILTER}` ]
+    let _where: string[] = [ 'AND expires IS NULL' ]
     let _values: ZZ = {}
     if (query.token)
     {
-      _where.push(`AND access LIKE $access`)
-      _values['$access'] = `%${query.token}`
+      _where.push(`AND substr(access, -32) = $access`)
+      _values['$access'] = query.token
     }
 
     // get count
@@ -53,16 +51,8 @@ export default async function getTokenIndex({ query }: GetTokenIndexParams)
         delete item.expires
         delete item.refresh
         // 공개용 엑세스 토큰으로 변환
-        item.access = Provider.getPublicToken(item.access)
-        // MOD / provider
-        if (_mod.check('provider'))
-        {
-          item.provider = db.getData({
-            table: DB.TABLE.PROVIDER,
-            where: `srl = ${item.provider_srl}`,
-          }).data
-          if (item.provider) item.provider = getPublicProvider(item.provider)
-        }
+        item.access = item.access.slice(-32)
+        if (_mod.check('account')) item.account = getAccount(item.account_srl)
         return item
       })
     }

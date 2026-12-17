@@ -1,75 +1,20 @@
 import DB, { db } from '@/classes/DB'
+import Password from '@/classes/Password'
 import ServiceError from '@/classes/ServiceError'
-import ProviderPassword from '@/classes/provider/Password'
-import { parseProviderData } from './__helper'
+import Token from '@/classes/Token'
 import type { AuthModel } from './__model'
 
-type PostLoginParams = {
-  body: AuthModel['postLoginBody']
-}
-
-export default async function postLogin({ body }: PostLoginParams)
+export default function postLogin({ body }: { body: AuthModel['postLoginBody'] })
 {
-  try
+  const account = db.getData({
+    table: DB.TABLE.ACCOUNT,
+    field: 'srl, uid, password',
+    where: 'uid = $uid COLLATE NOCASE',
+    values: { '$uid': body.id },
+  }).data
+  if (!account || !Password.verifyPassword(body.password, account.password))
   {
-    // set provider instance
-    const __provider__ = new ProviderPassword()
-
-    // get provider data
-    const provider = db.getData({
-      table: DB.TABLE.PROVIDER,
-      where: [
-        `AND code = $code`,
-        `AND uid LIKE $uid`,
-      ],
-      values: {
-        '$code': __provider__.code,
-        '$uid': body.id,
-      },
-    })
-    if (!provider.data)
-    {
-      throw new ServiceError('Provider not found.', { status: 401 })
-    }
-
-    // verify password
-    const data = parseProviderData(provider.data.data)
-    const _verifyPassword = typeof data.password === 'string' && __provider__.verifyPassword(body.password, data.password)
-    if (!_verifyPassword)
-    {
-      throw new ServiceError('Failed to verify password.', { status: 401 })
-    }
-
-    // create new token
-    const newToken = await __provider__.renewToken({
-      provider: provider.data,
-    })
-
-    // add data
-    db.addData({
-      table: DB.TABLE.TOKEN,
-      values: [
-        { key: 'provider_srl', value: provider.data.srl },
-        { key: 'access', value: newToken.access },
-        { key: 'expires', value: newToken.expires },
-        { key: 'refresh', value: newToken.refresh },
-        { key: 'description', value: __provider__.description },
-        { key: 'created_at', valueName: DB.DATE_TIME },
-      ],
-    })
-
-    return {
-      access: newToken.accessPublic,
-      expires: newToken.expires,
-      refresh: newToken.refresh,
-    }
+    throw new ServiceError('Failed login.', { status: 401 })
   }
-  catch (_e: any)
-  {
-    throw new ServiceError('Failed login', {
-      status: _e.status,
-      text: _e.message,
-      cause: _e,
-    })
-  }
+  return Token.issue({ srl: account.srl, uid: account.uid })
 }

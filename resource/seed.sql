@@ -120,26 +120,30 @@ CREATE TABLE `map_tag` (
 );
 CREATE INDEX idx_map_tag_module_srl ON map_tag(module, module_srl);
 
--- table `provider`
-CREATE TABLE `provider` (
-  `srl` INTEGER PRIMARY KEY AUTOINCREMENT, -- srl
-  `code` TEXT NOT NULL, -- provider name
-  `uid` TEXT NOT NULL, -- provider account id
-  `data` TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(data) AND json_type(data) = 'object'), -- JSON account data
-  `created_at` TEXT NOT NULL, -- created date
-  UNIQUE (`code`, `uid`)
+-- table `account`
+CREATE TABLE account (
+  srl INTEGER PRIMARY KEY AUTOINCREMENT,
+  uid TEXT NOT NULL UNIQUE,
+  password TEXT NOT NULL CHECK (length(password) > 0),
+  name TEXT,
+  email TEXT,
+  avatar TEXT,
+  created_at TEXT NOT NULL
 );
-CREATE INDEX idx_provider_uid ON provider(uid);
+CREATE UNIQUE INDEX idx_single_account ON account((1));
 
 -- table `token`
 CREATE TABLE `token` (
   `srl` INTEGER PRIMARY KEY AUTOINCREMENT, -- srl
-  `provider_srl` INTEGER NOT NULL REFERENCES `provider`(`srl`) ON DELETE CASCADE, -- provider srl
+  `account_srl` INTEGER NOT NULL REFERENCES `account`(`srl`) ON DELETE CASCADE, -- account srl
   `access` TEXT NOT NULL UNIQUE, -- access token
   `expires` INTEGER CHECK (`expires` >= 0), -- expires_in timestamp
   `refresh` TEXT NULL, -- refresh token
   `description` TEXT NULL, -- description
   `created_at` TEXT NOT NULL -- created date
 );
-CREATE INDEX idx_token_provider_srl ON token(provider_srl);
+CREATE INDEX idx_token_account_srl ON token(account_srl);
 CREATE INDEX idx_token_expires ON token(expires);
+CREATE UNIQUE INDEX idx_token_access_suffix ON token(substr(access, -32));
+CREATE INDEX idx_token_refresh ON token(refresh);
+-- end auth

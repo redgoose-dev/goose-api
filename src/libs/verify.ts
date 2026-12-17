@@ -1,5 +1,5 @@
 import DB, { db } from '@/classes/DB'
-import { PASSWORD_TOKEN_FILTER } from '@/classes/provider'
+import Token from '@/classes/Token'
 import ServiceError from '@/classes/ServiceError'
 
 /**
@@ -24,106 +24,60 @@ export function verifyId(str: string): boolean
  * 토큰 검사하기
  */
 type CheckingTokenOptions = {
-  accessToken?: string // 우선으로 사용되는 엑세스 토큰
-  refreshToken?: string // 액세스 토큰 없이 사용하는 리프레시 토큰
-  checkExpires: boolean // 만료시간 검사여부
-  usePublic?: boolean // 공개용 토큰 사용 여부
-  useThrow?: boolean // 오류 비활성 여부
-}
-export type CheckinToken = {
-  srl: number
-  provider_srl: number
-  access: string
-  expires: number
-  refresh: string
-  description?: string
-  created_at: string
-  public: number
-}
-const defaultCheckingToken = {
-  accessToken: undefined,
-  checkExpires: true,
-  usePublic: undefined,
-  useThrow: true,
-}
-export function checkingToken(ctx: any, op: Partial<CheckingTokenOptions> = {}): CheckinToken
-{
-  const _op = { ...defaultCheckingToken, ...op }
-  try
-  {
-    // get token data
-    const _token = (_op.refreshToken !== undefined) ? db.getData({
-      table: DB.TABLE.TOKEN,
-      where: `${PASSWORD_TOKEN_FILTER} AND refresh = $refreshToken AND (expires IS NULL OR expires > 0)`,
-      values: { '$refreshToken': _op.refreshToken },
-    }) : getTokenDataByAccess(ctx, _op.accessToken)
-    if (!_token.data)
-    {
-      throw new ServiceError('Token data not found.', { status: 401 })
-    }
-    // 만료시간 검사하기
-    if (_op.checkExpires)
-    {
-      if (_token.data.expires === 0)
-      {
-        throw new ServiceError('Expired token', { status: 401 })
-      }
-      if (!_op.usePublic)
-      {
-        // 토큰 유효시간(초) 가져오기
-        const _expires: number = _token.data.expires || 0
-        // 토큰 생성 시각 문자열을 timestamp(ms)로 변환
-        const _createdAt: string = _token.data.created_at || ''
-        const _createdTime = new Date(_createdAt.replace(' ', 'T')).getTime()
-        // 생성 시각이 올바르지 않으면 인증 실패 처리
-        if (!Number.isFinite(_createdTime))
-        {
-          throw new ServiceError('Token created time is invalid.', { status: 401 })
-        }
-        // 생성 시각 + 유효시간(초)로 만료 시각 계산
-        const _expTime = _createdTime + (_expires * 1000)
-        // 현재 시각이 만료 시각을 지났으면 만료된 토큰으로 처리
-        if (Date.now() > _expTime)
-        {
-          throw new ServiceError('Expired token', { status: 401 })
-        }
-      }
-    }
-    return {
-      ..._token.data,
-      public: (_token.data.expires ?? 0) <= 0, // set public token flag
-    }
-  }
-  catch (_e: any)
-  {
-    if (_op.useThrow)
-    {
-      throw _e
-    }
-    else
-    {
-      return null as any
-    }
-  }
+  accessToken?: string
+  usePublic?: boolean
+  useThrow?: boolean
 }
 
-function getTokenDataByAccess(ctx: any, accessToken?: string)
+export type CheckinToken = {
+  srl: number
+  account_srl: number
+  public: boolean
+}
+
+export function checkingToken(ctx: unknown, op: CheckingTokenOptions & { useThrow: false }): CheckinToken | null
+export function checkingToken(ctx: unknown, op?: CheckingTokenOptions): CheckinToken
+export function checkingToken(ctx: unknown, op: CheckingTokenOptions = {}): CheckinToken | null
 {
-  // get access token
-  const _accessToken = accessToken || getAccessToken(ctx)
-  if (!_accessToken) throw new ServiceError('Token is invalid.', { status: 401 })
-  return db.getData({
-    table: DB.TABLE.TOKEN,
-    where: `${PASSWORD_TOKEN_FILTER} AND access LIKE $accessToken`,
-    values: { '$accessToken': `%${_accessToken}` },
-  })
+  try
+  {
+    const access = op.accessToken ?? getAccessToken(ctx)
+    if (typeof access !== 'string' || !/^[A-Za-z0-9_-]{32}$/.test(access))
+    {
+      throw new ServiceError('Invalid token.', { status: 401 })
+    }
+    const row = db.getData({
+      table: DB.TABLE.TOKEN,
+      where: 'substr(access, -32) = $access AND account_srl IN (SELECT srl FROM account)',
+      values: { '$access': access },
+    }).data
+    if (!row || row.expires === 0 || (row.expires === null && !op.usePublic))
+    {
+      throw new ServiceError('Invalid token.', { status: 401 })
+    }
+    if (row.expires !== null)
+    {
+      const end = Date.parse(row.created_at.replace(' ', 'T')) + row.expires * 1000
+      if (!Number.isFinite(end) || Date.now() >= end)
+      {
+        throw new ServiceError('Expired token.', { status: 401 })
+      }
+      Token.verifyJwt('access', row.access, row.account_srl)
+    }
+    return { srl: row.srl, account_srl: row.account_srl, public: row.expires === null }
+  }
+  catch (error)
+  {
+    if (op.useThrow === false && error instanceof ServiceError && error.status === 401) return null
+    throw error
+  }
 }
 
 function getAccessToken(ctx: any): string
 {
-  return ctx.request.token
-    || ctx.query?.['_a']
-    || ctx.headers?.authorization
-    || ctx.request.headers.get('authorization')
+  return ctx?.request?.token
+    || ctx?.query?.['_a']
+    || ctx?.headers?.authorization
+    || ctx?.request?.headers?.get('authorization')
     || ''
 }

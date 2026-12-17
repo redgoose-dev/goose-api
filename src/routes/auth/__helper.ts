@@ -1,39 +1,21 @@
-export type ProviderData = {
-  name?: string | null
-  avatar?: string | null
-  email?: string | null
-  password?: string | null
-  [key: string]: unknown
-}
-type Provider = {
-  srl: number
-  code: string
-  uid: string
-  data: string
-  created_at: string
-}
+import DB, { db } from '@/classes/DB'
+import ServiceError from '@/classes/ServiceError'
 
-export function parseProviderData(value: string): ProviderData
+export function getAccount(srl: number)
 {
-  const data: unknown = JSON.parse(value)
-  if (!data || typeof data !== 'object' || Array.isArray(data))
-  {
-    throw new Error('Invalid provider data.')
-  }
-  return data as ProviderData
-}
-
-// 존재하는 프로필만 반환하고 비밀 정보나 확장 필드는 노출하지 않는다.
-export function getPublicProvider(provider: Provider)
-{
-  const data = parseProviderData(provider.data)
+  const row = db.getData({
+    table: DB.TABLE.ACCOUNT,
+    field: 'srl, uid, name, email, avatar, created_at',
+    where: 'srl = $srl',
+    values: { '$srl': srl },
+  }).data
+  if (!row) throw new ServiceError('Account not found.', { status: 401 })
   return {
-    srl: provider.srl,
-    code: provider.code,
-    uid: provider.uid,
-    ...(typeof data.name === 'string' && { name: data.name }),
-    ...(typeof data.avatar === 'string' && { avatar: data.avatar }),
-    ...(typeof data.email === 'string' && { email: data.email }),
-    created_at: provider.created_at,
+    srl: row.srl,
+    uid: row.uid,
+    ...(typeof row.name === 'string' && { name: row.name }),
+    ...(typeof row.email === 'string' && { email: row.email }),
+    ...(typeof row.avatar === 'string' && { avatar: row.avatar }),
+    created_at: row.created_at,
   }
 }

@@ -20,7 +20,7 @@ import { colorText, dateFormat } from '@/libs/strings'
  * debug('service.setup:start')
  * debug('auth.login', {
  *   userId,
- *   provider,
+ *   account,
  * })
  * ```
  *

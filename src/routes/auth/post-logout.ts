@@ -13,9 +13,9 @@ export default async function postLogout({ token }: PostLogoutParams)
     // 토큰의 만료시간을 0으로 변경
     db.editData({
       table: DB.TABLE.TOKEN,
-      where: `srl = ${token.srl}`,
+      where: 'srl = $srl',
       set: [ 'expires = $expires' ],
-      values: { '$expires': 0 },
+      values: { '$srl': token.srl, '$expires': 0 },
     })
   }
   catch (_e: any)

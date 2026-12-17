@@ -9,7 +9,7 @@
 1. [구조와 실행 흐름](architecture.md): 책임 경계, 주요 기능, 변경 위치.
 2. [코딩 컨벤션](coding-conventions.md): 실제 코드 스타일과 작성 예제.
 3. [작업 절차와 검증](development-workflow.md): 변경 전후 확인과 완료 기준.
-4. 작업에 따라 [인증과 프로바이더](auth-and-providers.md), [데이터와 저장소](data-and-storage.md)를 읽는다.
+4. 작업에 따라 [계정과 인증](auth-and-providers.md), [데이터와 저장소](data-and-storage.md)를 읽는다.
 5. [분석 기준과 주의점](current-state.md)에서 기존 실패와 구현 예외를 확인한다.
 
 ## 문서 사용 원칙
@@ -24,7 +24,7 @@
 | 작업 | 먼저 확인할 파일 |
 | --- | --- |
 | 일반 CRUD | [app 라우트](../src/routes/app/__index.ts), [모델](../src/routes/app/__model.ts), [생성 핸들러](../src/routes/app/put-item.ts) |
-| 인증 제공자 | [인증 상수](../src/classes/provider/index.ts), [auth 라우트](../src/routes/auth/__index.ts), [토큰 검사](../src/libs/verify.ts) |
+| 인증 | [토큰 발급](../src/classes/Token.ts), [auth 라우트](../src/routes/auth/__index.ts), [토큰 검사](../src/libs/verify.ts) |
 | DB/관계/삭제 | [DB](../src/classes/DB.ts), [seed](../resource/seed.sql), 대상 기능 `__helper.ts` |
 | 파일/이미지 | [FileUploader](../src/classes/FileUploader.ts), [file helper](../src/routes/file/__helper.ts), [파일 조회](../src/routes/file/get-item.ts) |
 | 복합 요청 | [mix helper](../src/routes/mix/__helper.ts), [실행 핸들러](../src/routes/mix/post-index.ts) |

@@ -1,5 +1,4 @@
 import DB, { db } from '@/classes/DB'
-import { PASSWORD_TOKEN_FILTER } from '@/classes/provider'
 import ServiceError from '@/classes/ServiceError'
 import type { AuthModel } from './__model'
 
@@ -15,7 +14,7 @@ export default async function patchToken({ srl, body }: PatchTokenItem)
     // get token count
     const count = db.getCount({
       table: DB.TABLE.TOKEN,
-      where: `srl = $srl AND expires IS NULL AND ${PASSWORD_TOKEN_FILTER}`,
+      where: `srl = $srl AND expires IS NULL`,
       values: { '$srl': srl },
     })
     if (!(count.data > 0))
@@ -26,9 +25,9 @@ export default async function patchToken({ srl, body }: PatchTokenItem)
     // update data
     db.editData({
       table: DB.TABLE.TOKEN,
-      where: `srl = ${srl}`,
+      where: 'srl = $srl AND expires IS NULL',
       set: [ 'description = $description' ],
-      values: { '$description': body.description },
+      values: { '$srl': srl, '$description': body.description },
     })
   }
   catch (_e: any)
